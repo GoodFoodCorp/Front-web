@@ -24,7 +24,7 @@ async function authCall(path: string, data: object) {
 }
 
 // Comptes de démonstration créés par le seeder d'auth-service
-// (Auth-MicroService/internal/seeder/seeder.go).
+// (MS-CICD-EXAMPLE/internal/seeder/seeder.go).
 export const MANAGER = { email: 'manager@example.com', password: 'Manager123!', restaurant: 'Good Food République' };
 export const PASSWORD = 'Password123';
 
