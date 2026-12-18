@@ -1,0 +1,33 @@
+name: PR check front-web
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@v1
+    with:
+      publish: false
+      app_name: "front-web"
+      test_image: "node:20"
+      test_command: "npm ci && npm run build && npm test"
+      # Same origin as the page: the app.c-mbk.fr ingress serves /api, so the
+      # session cookies stay first-party and no CORS preflight is needed.
+      # STRIPE_PUBLISHABLE_KEY is a repository variable (public, pk_live_/pk_test_).
+      build_args: |
+        VITE_API_BASE_URL=https://app.c-mbk.fr
+        VITE_STRIPE_PUBLISHABLE_KEY=${{ vars.STRIPE_PUBLISHABLE_KEY }}
+        # Valeurs fictives (projet) : à remplacer par les vraies mentions légales.
+        VITE_LEGAL_FORM=SAS
+        VITE_LEGAL_CAPITAL=10 000 €
+        VITE_LEGAL_RCS=Paris B 123 456 789
+        VITE_LEGAL_VAT=FR12345678901
+        VITE_LEGAL_DIRECTOR=Camille Coti (fictif)
+        VITE_LEGAL_HOST=Hébergeur fictif - 1 rue de l'Exemple, 75000 Paris
+        VITE_LEGAL_MEDIATOR=Médiateur fictif de la consommation
