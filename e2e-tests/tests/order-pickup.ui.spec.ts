@@ -15,6 +15,13 @@ async function goClient(page: Page, path: string) {
   }, path);
 }
 
+// Les tests API ont presque épuisé la limite de connexions d'auth-service (60 par minute et par IP):
+// en CI on laisse la fenêtre se vider avant que le navigateur s'inscrive.
+test.beforeAll(async () => {
+  test.setTimeout(90_000);
+  if (process.env.CI) await new Promise((r) => setTimeout(r, 61_000));
+});
+
 // Parcours "commande en retrait" dans le navigateur: inscription, choix d'un plat,
 // panier, paiement (passerelle fake, sans carte), puis suivi après préparation.
 test('un nouveau client s\'inscrit, commande en retrait et suit sa commande', async ({ page, request }) => {
