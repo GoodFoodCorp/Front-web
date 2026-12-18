@@ -68,7 +68,7 @@ export function useLogout() {
     // The refresh cookie travels with the call: auth-service revokes it.
     void authApi.logout().catch(() => undefined);
     // Leaving first: the guarded page is gone before the session is.
-    navigate('/login', { replace: true });
+    void navigate('/login', { replace: true });
     logout();
     clearCart();
     resetChat();

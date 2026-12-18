@@ -48,7 +48,7 @@ export function OAuthCallbackPage() {
       .then((session) => {
         hydrate(session);
         const roles = (decodeJwt(session.access_token).role_slugs as string[]) ?? [];
-        navigate(homeFor(roles), { replace: true });
+        void navigate(homeFor(roles), { replace: true });
       })
       .catch(() => setError('session_refusee'));
   }, [hydrate, navigate]);

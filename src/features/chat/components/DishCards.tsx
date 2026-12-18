@@ -77,7 +77,7 @@ function DishDetail({ dish, onClose }: { dish: DishCard; onClose: () => void }) 
   const goTo = (path: string) => {
     onClose();
     closeChat();
-    navigate(path);
+    void navigate(path);
   };
 
   return (

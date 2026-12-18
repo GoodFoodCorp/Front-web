@@ -37,7 +37,7 @@ export function NotificationBell({ tone = 'light' }: { tone?: 'light' | 'dark' }
   const go = (n: AppNotification) => {
     setOpen(false);
     markAllRead();
-    navigate(n.link);
+    void navigate(n.link);
   };
 
   return (

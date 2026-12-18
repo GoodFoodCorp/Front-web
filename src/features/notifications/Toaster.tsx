@@ -34,7 +34,7 @@ function Toast({ toast }: { toast: AppNotification }) {
         className="min-w-0 flex-1 text-left"
         onClick={() => {
           dismiss(toast.id);
-          navigate(toast.link);
+          void navigate(toast.link);
         }}
       >
         <span className="block text-sm font-semibold text-neutral-800">{toast.title}</span>

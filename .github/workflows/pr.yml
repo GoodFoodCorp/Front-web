@@ -16,7 +16,10 @@ jobs:
       publish: false
       app_name: "front-web"
       test_image: "node:20"
-      test_command: "npm ci && npm run build && npm test"
+      test_command: "npm ci && npm run build && npx vitest run --coverage --coverage.reporter=lcov"
+      lint_command: "npm ci && npm run lint"
+      sonar: true
+      sonar_args: "-Dsonar.sources=src -Dsonar.tests=src -Dsonar.test.inclusions=**/*.test.ts,**/*.test.tsx,**/*.spec.ts -Dsonar.exclusions=**/*.test.ts,**/*.test.tsx,**/*.spec.ts -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info"
       # Same origin as the page: the app.c-mbk.fr ingress serves /api, so the
       # session cookies stay first-party and no CORS preflight is needed.
       # STRIPE_PUBLISHABLE_KEY is a repository variable (public, pk_live_/pk_test_).
@@ -31,3 +34,5 @@ jobs:
         VITE_LEGAL_DIRECTOR=GoodFoodCorp
         VITE_LEGAL_HOST=80 avenue Edmund Halley Rouen Madrillet Innovation, 76800 Saint-Étienne-du-Rouvray
         VITE_LEGAL_MEDIATOR=Médiateur fictif de la consommation
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

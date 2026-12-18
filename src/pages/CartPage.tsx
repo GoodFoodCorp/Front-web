@@ -180,7 +180,7 @@ export function CartPage() {
       {
         onSuccess: ({ order, cardSaved }) => {
           idempotencyKey.current = crypto.randomUUID();
-          navigate(`/orders/${order.id}`, { state: { justPaid: true, cardSaved } });
+          void navigate(`/orders/${order.id}`, { state: { justPaid: true, cardSaved } });
         },
       },
     );
