@@ -36,13 +36,11 @@ jobs:
           path: Front-web
 
       # Le compose construit ../../<Service>: les dépôts doivent être côte à côte.
-      # Le dépôt d'auth-service s'appelle MS-CICD-EXAMPLE mais le compose attend Auth-MicroService.
       - name: Récupération des services
         run: |
-          for r in Franchise-service Menu-service Stock-service Payment-service Order-service Delivery-service Promo-service; do
+          for r in MS-CICD-EXAMPLE Franchise-service Menu-service Stock-service Payment-service Order-service Delivery-service Promo-service; do
             git clone --quiet --depth 1 --branch "$SERVICES_REF" "https://github.com/GoodFoodCorp/$r.git" "$r"
           done
-          git clone --quiet --depth 1 --branch "$SERVICES_REF" "https://github.com/GoodFoodCorp/MS-CICD-EXAMPLE.git" Auth-MicroService
 
       - name: Cache npm
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

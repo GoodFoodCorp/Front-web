@@ -63,8 +63,8 @@ suivi en temps réel (Socket.IO), annulation d’une course, retraits du livreur
   le champ); le test crée maintenant un code inactif directement.
 
 - **JWT d'auth-service**: order-service (et les autres) exigent `iss=goodfood-auth`, `aud=goodfood-api`
-  et `typ=access`; le dépôt Auth-MicroService ne les émettait pas, donc toute commande répondait 401.
-  Corrigé dans `Auth-MicroService/internal/services/jwt.go`.
+  et `typ=access`; le dépôt d'auth-service (MS-CICD-EXAMPLE) ne les émettait pas, donc toute commande répondait 401.
+  Corrigé dans `MS-CICD-EXAMPLE/internal/tokens/tokens.go`.
 - **Cookie de session**: auth-service pose désormais des cookies de session; les helpers `register`/`login` utilisent un contexte jetable pour qu'ils ne fuient pas vers les appels «sans jeton». `register`/`login` sont limités à 60 appels par minute et par IP (429): les helpers réessaient et, en CI, le test navigateur attend 61 s.
   HttpOnly que cet auth-service ne pose pas encore (il renvoie les jetons en JSON). Un rechargement
   de page déconnecte donc: le test navigue sans recharger (`goClient`).

@@ -40,7 +40,7 @@ services:
     <<: *db
     environment: { POSTGRES_USER: auth, POSTGRES_PASSWORD: auth, POSTGRES_DB: auth }
   auth-service:
-    build: ../../Auth-MicroService
+    build: ../../MS-CICD-EXAMPLE
     restart: unless-stopped
     depends_on:
       auth-db: { condition: service_healthy }
