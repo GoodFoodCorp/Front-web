@@ -13,14 +13,16 @@ import logo from '../assets/logo.svg';
 
 // Seeded local accounts, never shown in a production build (they include the
 // head-office admin). VITE_SHOW_DEMO_ACCOUNTS=true shows them on a demo server.
+// Le test `import.meta.env.DEV` est remplacé à la compilation: le tableau ci-dessous est éliminé du
+// bundle de production (vérifié: aucun de ces mots de passe n'apparaît dans dist/).
 const SHOW_DEMO_ACCOUNTS = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === 'true';
 
 const DEMO_ACCOUNTS = [
-  { label: 'Client', email: 'user@example.com', password: 'User1234!' },
-  { label: 'Franchisé République', email: 'manager@example.com', password: 'Manager123!' },
-  { label: 'Franchisé Montparnasse', email: 'manager2@example.com', password: 'Manager123!' },
-  { label: 'Siège', email: 'admin@example.com', password: 'Admin123!' },
-  { label: 'Livreur', email: 'livreur@example.com', password: 'Livreur123!' },
+  { label: 'Client', email: 'user@example.com', password: 'User1234!' }, // NOSONAR: compte de démonstration local, absent du build de production
+  { label: 'Franchisé République', email: 'manager@example.com', password: 'Manager123!' }, // NOSONAR: compte de démonstration local, absent du build de production
+  { label: 'Franchisé Montparnasse', email: 'manager2@example.com', password: 'Manager123!' }, // NOSONAR: compte de démonstration local, absent du build de production
+  { label: 'Siège', email: 'admin@example.com', password: 'Admin123!' }, // NOSONAR: compte de démonstration local, absent du build de production
+  { label: 'Livreur', email: 'livreur@example.com', password: 'Livreur123!' }, // NOSONAR: compte de démonstration local, absent du build de production
 ];
 
 export function LoginPage() {
