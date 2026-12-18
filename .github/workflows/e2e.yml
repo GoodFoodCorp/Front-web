@@ -1,0 +1,86 @@
+name: E2E
+
+# Tests de bout en bout Playwright sur la pile jetable de e2e-tests/docker-compose.e2e.yml
+# (auth, franchise, menu, stock, payment, order, delivery, promo, front, RabbitMQ).
+# Lent (construction de 8 images): lancé à la demande et sur les PR vers main,
+# pas sur chaque PR vers develop. Les services sont pris sur leur branche develop.
+on:
+  workflow_dispatch:
+    inputs:
+      services_ref:
+        description: "Branche/tag des services à tester"
+        required: false
+        default: develop
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SERVICES_REF: ${{ inputs.services_ref || 'develop' }}
+    steps:
+      - name: Checkout Front-web
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: Front-web
+
+      # Le compose construit ../../<Service>: les dépôts doivent être côte à côte.
+      # Le dépôt d'auth-service s'appelle MS-CICD-EXAMPLE mais le compose attend Auth-MicroService.
+      - name: Récupération des services
+        run: |
+          for r in Franchise-service Menu-service Stock-service Payment-service Order-service Delivery-service Promo-service; do
+            git clone --quiet --depth 1 --branch "$SERVICES_REF" "https://github.com/GoodFoodCorp/$r.git" "$r"
+          done
+          git clone --quiet --depth 1 --branch "$SERVICES_REF" "https://github.com/GoodFoodCorp/MS-CICD-EXAMPLE.git" Auth-MicroService
+
+      - name: Cache npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: deps-npm-e2e-${{ hashFiles('Front-web/e2e-tests/package-lock.json') }}
+          restore-keys: deps-npm-e2e-
+
+      - name: Installation de Playwright
+        working-directory: Front-web/e2e-tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Démarrage de la pile
+        working-directory: Front-web/e2e-tests
+        run: npm run stack:up
+
+      - name: Tests
+        working-directory: Front-web/e2e-tests
+        run: npm test
+
+      - name: Journaux de la pile (échec)
+        if: failure()
+        working-directory: Front-web/e2e-tests
+        run: docker compose -p goodfood-e2e -f docker-compose.e2e.yml logs --no-color --tail=200
+
+      - name: Rapport Playwright
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            Front-web/e2e-tests/playwright-report
+            Front-web/e2e-tests/test-results
+          retention-days: 7
+
+      - name: Arrêt de la pile
+        if: always()
+        working-directory: Front-web/e2e-tests
+        run: npm run stack:down
