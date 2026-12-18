@@ -8,8 +8,6 @@ on:
     paths:
       - "contracts/**"
       - ".github/workflows/contracts-sync.yml"
-  schedule:
-    - cron: "0 5 * * *"
   workflow_dispatch:
 
 permissions:
