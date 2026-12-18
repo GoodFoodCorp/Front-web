@@ -6,11 +6,18 @@ const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3300';
 // `request` d'un test les garderait et les enverrait à tous les appels suivants, y compris
 // ceux qui doivent être « sans jeton » ou faits avec le jeton d'un autre compte (401 attendu,
 // 403 obtenu). Les appels d'authentification passent donc par un contexte jetable.
+//
+// auth-service limite register/login à 60 appels par minute et par adresse IP (limite fixe dans
+// le code, 429 au-delà): on attend la fin de la fenêtre au lieu d'échouer.
 async function authCall(path: string, data: object) {
   const ctx = await playwrightRequest.newContext({ baseURL: BASE_URL });
   try {
-    const res = await ctx.post(path, { data });
-    return { status: res.status(), text: await res.text() };
+    for (let attempt = 0; ; attempt++) {
+      const res = await ctx.post(path, { data });
+      if (res.status() !== 429 || attempt >= 12) return { status: res.status(), text: await res.text() };
+      const wait = Number(res.headers()['retry-after']);
+      await new Promise((r) => setTimeout(r, (Number.isFinite(wait) && wait > 0 ? wait : 5) * 1000));
+    }
   } finally {
     await ctx.dispose();
   }
