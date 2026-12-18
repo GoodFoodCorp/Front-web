@@ -1,4 +1,20 @@
-import { APIRequestContext, expect } from '@playwright/test';
+import { APIRequestContext, expect, request as playwrightRequest } from '@playwright/test';
+
+const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3300';
+
+// auth-service pose des cookies de session à l'inscription et à la connexion. Le contexte
+// `request` d'un test les garderait et les enverrait à tous les appels suivants, y compris
+// ceux qui doivent être « sans jeton » ou faits avec le jeton d'un autre compte (401 attendu,
+// 403 obtenu). Les appels d'authentification passent donc par un contexte jetable.
+async function authCall(path: string, data: object) {
+  const ctx = await playwrightRequest.newContext({ baseURL: BASE_URL });
+  try {
+    const res = await ctx.post(path, { data });
+    return { status: res.status(), text: await res.text() };
+  } finally {
+    await ctx.dispose();
+  }
+}
 
 // Comptes de démonstration créés par le seeder d'auth-service
 // (Auth-MicroService/internal/seeder/seeder.go).
@@ -33,15 +49,15 @@ export function uniqueEmail(prefix = 'e2e'): string {
   return `${prefix}+${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
 }
 
-export async function register(api: APIRequestContext, email: string, password = PASSWORD) {
-  const res = await api.post('/api/auth/register', { data: { email, password } });
-  expect(res.status(), await res.text()).toBe(201);
+export async function register(_api: APIRequestContext, email: string, password = PASSWORD) {
+  const res = await authCall('/api/auth/register', { email, password });
+  expect(res.status, res.text).toBe(201);
 }
 
-export async function login(api: APIRequestContext, email: string, password = PASSWORD): Promise<string> {
-  const res = await api.post('/api/auth/login', { data: { email, password } });
-  expect(res.status(), `login ${email}: ${await res.text()}`).toBe(200);
-  return (await res.json()).access_token as string;
+export async function login(_api: APIRequestContext, email: string, password = PASSWORD): Promise<string> {
+  const res = await authCall('/api/auth/login', { email, password });
+  expect(res.status, `login ${email}: ${res.text}`).toBe(200);
+  return JSON.parse(res.text).access_token as string;
 }
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
