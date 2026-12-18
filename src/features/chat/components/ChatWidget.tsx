@@ -210,7 +210,7 @@ function OrderProposalCard({ message }: { message: ChatMessage }) {
       }
       setProposalStatus(message.id, 'in_cart');
       closeChat();
-      navigate('/cart', { state: { address: proposal.delivery_address } });
+      void navigate('/cart', { state: { address: proposal.delivery_address } });
     } catch {
       addMessage({ role: 'assistant', content: "Je n'arrive pas à remplir le panier pour le moment. Réessayez dans un instant.", ui: true });
     } finally {

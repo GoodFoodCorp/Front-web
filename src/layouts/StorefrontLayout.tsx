@@ -47,7 +47,7 @@ export function StorefrontLayout() {
 
   const goToResults = (q: string) => {
     setSearchOpen(false);
-    navigate(`/search?q=${encodeURIComponent(q)}`);
+    void navigate(`/search?q=${encodeURIComponent(q)}`);
   };
 
   const submitSearch = (e: React.FormEvent) => {
@@ -108,7 +108,7 @@ export function StorefrontLayout() {
                       onClick={() => {
                         setSearch('');
                         setSearchOpen(false);
-                        navigate(`/restaurants/${r.id}`);
+                        void navigate(`/restaurants/${r.id}`);
                       }}
                       className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-brand-pale"
                     >

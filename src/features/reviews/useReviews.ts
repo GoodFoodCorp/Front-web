@@ -17,7 +17,7 @@ const SUMMARIES_PER_REQUEST = 100;
 
 /** Marks of the restaurants on screen, by restaurant id. */
 export function useReviewSummaries(restaurantIds: string[]) {
-  const ids = [...new Set(restaurantIds)].sort();
+  const ids = [...new Set(restaurantIds)].sort((a, b) => a.localeCompare(b));
   return useQuery({
     queryKey: ['reviews', 'summaries', ids],
     queryFn: async () => {

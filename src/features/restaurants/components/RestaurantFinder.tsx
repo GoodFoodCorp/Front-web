@@ -90,7 +90,7 @@ export function RestaurantFinder({
     if (!option) return;
     if (option.kind === 'restaurant') {
       setOpen(false);
-      navigate(`/restaurants/${option.restaurant.id}`);
+      void navigate(`/restaurants/${option.restaurant.id}`);
     } else {
       choosePlace({ label: option.place.label, lat: option.place.latitude, lng: option.place.longitude });
     }
