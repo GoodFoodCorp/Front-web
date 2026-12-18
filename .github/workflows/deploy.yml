@@ -11,12 +11,15 @@ permissions:
 
 jobs:
   build:
-    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@v1
+    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@feat/quality
     with:
       verify_deploy: true
       app_name: "front-web"
       test_image: "node:20"
-      test_command: "npm ci && npm run build && npm test"
+      test_command: "npm ci && npm run build && npx vitest run --coverage --coverage.reporter=lcov"
+      lint_command: "npm ci && npm run lint"
+      sonar: true
+      sonar_args: "-Dsonar.sources=src -Dsonar.tests=src -Dsonar.test.inclusions=**/*.test.ts,**/*.test.tsx,**/*.spec.ts -Dsonar.exclusions=**/*.test.ts,**/*.test.tsx,**/*.spec.ts -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info"
       # Same origin as the page: the app.c-mbk.fr ingress serves /api, so the
       # session cookies stay first-party and no CORS preflight is needed.
       # STRIPE_PUBLISHABLE_KEY is a repository variable (public, pk_live_/pk_test_).
@@ -36,3 +39,4 @@ jobs:
       REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
       ORG_PIPELINE_TOKEN: ${{ secrets.ORG_PIPELINE_TOKEN }}
       KUBE_CONFIG_B64: ${{ secrets.KUBE_CONFIG_B64 }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
