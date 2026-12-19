@@ -1,3 +1,4 @@
+/* oxlint-disable react/only-export-components -- utilitaire de test, pas de rechargement à chaud */
 import type { ReactElement, ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
