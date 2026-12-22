@@ -123,3 +123,30 @@ export const stockItem = (over: Partial<StockItem> = {}): StockItem => ({
   updatedAt: '2025-03-01T10:00:00Z',
   ...over,
 });
+
+export const metricsDto = (over: Record<string, unknown> = {}) => ({
+  period_days: 30,
+  revenue_cents: 123400,
+  orders_count: 42,
+  cancelled_count: 3,
+  average_basket_cents: 2938,
+  orders_by_status: { DELIVERED: 35, CANCELLED: 3, CONFIRMED: 4 },
+  revenue_by_day: [
+    { day: '2025-03-01', revenue_cents: 40000, orders_count: 10 },
+    { day: '2025-03-02', revenue_cents: 83400, orders_count: 32 },
+  ],
+  top_dishes: [{ menu_item_id: 'd1', name: 'Burger Classic', quantity: 30, revenue_cents: 36000 }],
+  top_restaurants: [{ restaurant_id: 'r1', name: 'GoodFood Lyon', revenue_cents: 123400, orders_count: 42 }],
+  computed_at: '2025-03-02T10:00:00Z',
+  restaurant_id: null,
+  restaurant_name: null,
+  ...over,
+});
+
+export const reviewSummary = (over: Record<string, unknown> = {}) => ({
+  restaurant_id: 'r1',
+  count: 12,
+  average: 4.4,
+  stars: [0, 1, 1, 4, 6],
+  ...over,
+});
