@@ -462,7 +462,7 @@ function DishFormFields({
     const payload: MenuItemForm = {
       name: form.name,
       description: form.description,
-      price_cents: Math.round(parseFloat(form.priceEuros || '0') * 100),
+      price_cents: Math.round(Number.parseFloat(form.priceEuros || '0') * 100),
       category: form.category,
       emoji: form.emoji || '🍽️',
       available: form.available,
@@ -974,7 +974,7 @@ function PlanFormFields({
     const payload: MenuPlanForm = {
       name: form.name,
       description: form.description,
-      price_cents: Math.round(parseFloat(form.priceEuros || '0') * 100),
+      price_cents: Math.round(Number.parseFloat(form.priceEuros || '0') * 100),
       emoji: form.emoji || '🍽️',
       available: form.available,
       dish_ids: form.dish_ids,

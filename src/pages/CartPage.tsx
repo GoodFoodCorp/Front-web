@@ -371,9 +371,10 @@ export function CartPage() {
               <h2 className="font-display text-lg font-bold text-brand">Résumé de la commande</h2>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Code promo</label>
+                <label htmlFor="promo-code" className="mb-1.5 block text-sm font-semibold text-neutral-700">Code promo</label>
                 <div className="flex gap-2">
                   <input
+                    id="promo-code"
                     value={promoInput}
                     onChange={(e) => {
                       setPromoInput(e.target.value);
