@@ -1,17 +1,26 @@
 import { useMemo, useState } from 'react';
-import { Mail, MapPin, Phone, Plus, Star, Users } from 'lucide-react';
+import { MapPin, Phone, Plus, Power } from 'lucide-react';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { Input } from '../components/Input';
+import { Select } from '../components/Select';
 import { Modal } from '../components/Modal';
 import { Spinner } from '../components/Spinner';
-import { useAllRestaurants, useCreateRestaurant, useUpdateRestaurant } from '../features/restaurants/hooks/useRestaurants';
+import {
+  useAllRestaurants,
+  useCreateRestaurant,
+  useSetOrderIntake,
+  useUpdateRestaurant,
+} from '../features/restaurants/hooks/useRestaurants';
 import type { Restaurant } from '../features/restaurants/types/restaurant.types';
 import { useNetworkAnalytics, useRestaurantAnalytics } from '../features/analytics/hooks/useAnalytics';
-import { demoMetricsFor } from '../utils/demoMetrics';
+import { RatingBadge, useReviewSummaries } from '../features/reviews';
+import type { ReviewSummary } from '../features/reviews/reviewsApi';
+import { hoursOfDay, openingLabel } from '../features/restaurants/openingHours';
 import { formatPrice } from '../utils/format';
 import { restaurantPhoto } from '../utils/images';
+import { AddressAutocomplete } from '../features/restaurants/components/AddressAutocomplete';
 
 /** Revenue and order counts come from analytics-service over this window. */
 const ANALYTICS_DAYS = 30;
@@ -21,6 +30,7 @@ const STATUS_FILTERS = ['Tous les statuts', 'Actif', 'Inactif'] as const;
 export function AdminFranchisesPage() {
   const { data: restaurants, isLoading } = useAllRestaurants();
   const { data: network } = useNetworkAnalytics(ANALYTICS_DAYS);
+  const { data: marks } = useReviewSummaries((restaurants ?? []).map((r) => r.id));
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<(typeof STATUS_FILTERS)[number]>('Tous les statuts');
   const [creating, setCreating] = useState(false);
@@ -59,18 +69,17 @@ export function AdminFranchisesPage() {
         <Input
           className="max-w-xs"
           placeholder="Rechercher un franchisé..."
+          aria-label="Rechercher un franchisé"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
+        <Select
+          aria-label="Filtrer par statut"
+          className="w-48"
           value={status}
-          onChange={(e) => setStatus(e.target.value as (typeof STATUS_FILTERS)[number])}
-          className="rounded-xl border border-brand/15 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand"
-        >
-          {STATUS_FILTERS.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
+          onChange={(v) => setStatus(v as (typeof STATUS_FILTERS)[number])}
+          options={STATUS_FILTERS.map((s) => ({ value: s, label: s }))}
+        />
         <Button
           className="ml-auto"
           onClick={() => setCreating(true)}
@@ -98,7 +107,13 @@ export function AdminFranchisesPage() {
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((r, i) => (
-            <FranchiseCard key={r.id} restaurant={r} index={i} onEdit={() => setEditing(r)} />
+            <FranchiseCard
+              key={r.id}
+              restaurant={r}
+              index={i}
+              summary={marks?.get(r.id)}
+              onEdit={() => setEditing(r)}
+            />
           ))}
         </div>
       )}
@@ -115,10 +130,23 @@ function StatCard({ label, value, tone = 'text-brand' }: { label: string; value:
   );
 }
 
-function FranchiseCard({ restaurant, index, onEdit }: { restaurant: Restaurant; index: number; onEdit: () => void }) {
+function FranchiseCard({
+  restaurant,
+  index,
+  summary,
+  onEdit,
+}: {
+  restaurant: Restaurant;
+  index: number;
+  summary: ReviewSummary | undefined;
+  onEdit: () => void;
+}) {
   const [showDetails, setShowDetails] = useState(false);
-  const metrics = demoMetricsFor(restaurant.id);
+  const today = hoursOfDay(restaurant.openingHours, new Date().getDay());
   const { data: kpi } = useRestaurantAnalytics(ANALYTICS_DAYS, restaurant.id);
+  const intake = useSetOrderIntake();
+  const opening = openingLabel(restaurant);
+  const closedByRestaurant = restaurant.acceptingOrders === false;
 
   return (
     <article className="overflow-hidden rounded-2xl border border-brand/10 bg-white">
@@ -130,12 +158,7 @@ function FranchiseCard({ restaurant, index, onEdit }: { restaurant: Restaurant; 
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-display font-bold text-brand">{restaurant.name}</h3>
-          <span
-            title="Note estimée (aucun service d'avis pour le moment)"
-            className="flex shrink-0 items-center gap-1 text-xs font-semibold text-neutral-500"
-          >
-            <Star size={13} className="fill-accent text-accent" /> {metrics.rating}
-          </span>
+          <RatingBadge summary={summary} className="shrink-0" />
         </div>
         <p className="mt-1 flex items-center gap-1.5 text-sm text-neutral-500">
           <MapPin size={13} className="shrink-0" /> {restaurant.address}, {restaurant.city}
@@ -151,10 +174,9 @@ function FranchiseCard({ restaurant, index, onEdit }: { restaurant: Restaurant; 
             <p className="font-display font-bold text-brand">{kpi ? kpi.ordersCount : '—'}</p>
           </div>
           <div>
-            <p className="text-xs text-neutral-400">Personnel (estimé)</p>
-            <p className="flex items-center gap-1 font-display font-bold text-brand">
-              <Users size={13} /> {metrics.staffCount}
-            </p>
+            <p className="text-xs text-neutral-400">En ce moment</p>
+            <p className={`font-display font-bold ${opening.open ? 'text-brand' : 'text-amber-700'}`}>{opening.badge}</p>
+            {opening.detail && <p className="text-xs text-neutral-500">{opening.detail}</p>}
           </div>
           <div>
             <p className="text-xs text-neutral-400">Plan</p>
@@ -165,16 +187,31 @@ function FranchiseCard({ restaurant, index, onEdit }: { restaurant: Restaurant; 
         {showDetails && (
           <div className="mt-3 space-y-1 rounded-xl bg-neutral-50 p-3 text-xs text-neutral-500">
             <p>
-              <Phone size={11} className="mr-1 inline" /> Contact non renseigné
+              <Phone size={11} className="mr-1 inline" /> {restaurant.phone || 'Téléphone non renseigné'}
             </p>
+            <p>Aujourd’hui : {today || 'fermé'}</p>
             <p>
-              <Mail size={11} className="mr-1 inline" /> Contact non renseigné
+              Livraison {restaurant.deliveryFeeCents ? formatPrice(restaurant.deliveryFeeCents) : 'offerte'} · rayon{' '}
+              {restaurant.deliveryRadiusKm ?? '—'} km · minimum{' '}
+              {restaurant.minimumOrderCents ? formatPrice(restaurant.minimumOrderCents) : 'aucun'}
             </p>
-            <p>Ouverture (estimée) : {new Date(metrics.openedAt).toLocaleDateString('fr-FR')}</p>
+            <p>Préparation ~{restaurant.prepTimeMinutes ?? '—'} min</p>
           </div>
         )}
 
-        <div className="mt-4 flex gap-2">
+        {restaurant.isActive && (
+          <Button
+            variant={closedByRestaurant ? 'primary' : 'ghost'}
+            onClick={() => intake.mutate({ id: restaurant.id, acceptingOrders: closedByRestaurant })}
+            disabled={intake.isPending}
+            className={`mt-4 w-full py-2 text-sm ${closedByRestaurant ? '' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
+          >
+            <Power size={15} aria-hidden />
+            {closedByRestaurant ? `Rouvrir ${restaurant.name}` : `Fermer temporairement ${restaurant.name}`}
+          </Button>
+        )}
+
+        <div className="mt-2 flex gap-2">
           <Button variant="ghost" onClick={onEdit} className="flex-1 py-2 text-sm">
             Modifier
           </Button>
@@ -217,7 +254,21 @@ function RestaurantCreateForm({ onDone, onCancel }: { onDone: () => void; onCanc
         <Input value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })} />
       </Field>
       <Field label="Adresse">
-        <Input required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+        <AddressAutocomplete
+          required
+          value={form.address}
+          onChange={(address) => setForm({ ...form, address })}
+          onSelect={(found) =>
+            setForm({
+              ...form,
+              address: found.street,
+              // Outside France the country follows the city, so the
+              // restaurant is located in the right member state.
+              city: found.countryCode === 'FR' ? found.city : `${found.city}, ${found.country}`,
+            })
+          }
+          placeholder="ex. 12 avenue Jean Médecin, Nice"
+        />
       </Field>
       <Field label="Ville">
         <Input required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />

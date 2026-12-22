@@ -1,76 +1,61 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
-import {
-  CalendarDays,
-  ChevronDown,
-  LogOut,
-  MapPin,
-  Package,
-  Search,
-  ShoppingCart,
-  Store,
-  User,
-} from 'lucide-react';
+import { CalendarDays, LogOut, Package, Search, ShoppingCart, Store, Truck, User, UtensilsCrossed } from 'lucide-react';
+import { NotificationBell } from '../features/notifications/NotificationBell';
 import { useAuthStore } from '../store/authStore';
 import { useCartStore } from '../store/cartStore';
 import { useLocationStore } from '../store/locationStore';
 import { useLogout } from '../features/auth/hooks/useAuth';
 import { useRestaurants } from '../features/restaurants/hooks/useRestaurants';
-import { useRestaurantMenu } from '../features/catalog/hooks/useMenu';
-import type { MenuItem } from '../features/catalog/types/menu.types';
+import { useDishSearch } from '../features/catalog/hooks/useMenu';
+import { groupDishes } from '../features/catalog/dishSearch';
+import { matchRestaurants } from '../features/restaurants/finder';
 import { Footer } from '../components/Footer';
 import logo from '../assets/logo.svg';
 import { formatPrice } from '../utils/format';
-import { dishPhoto } from '../utils/images';
 
-const MAX_SUGGESTIONS = 5;
+const MAX_RESTAURANTS = 3;
+const MAX_DISHES = 4;
+const DEBOUNCE_MS = 250;
 
 export function StorefrontLayout() {
   const navigate = useNavigate();
   const logout = useLogout();
   const count = useCartStore((s) => s.count());
-  const { accessToken, email, roles } = useAuthStore();
-  const { data: restaurants } = useRestaurants();
-  const { restaurantId, setRestaurantId } = useLocationStore();
+  const { userId, email, roles } = useAuthStore();
+  const isLoggedIn = userId !== null;
+  const { data: restaurants = [] } = useRestaurants();
+  const place = useLocationStore((s) => s.place);
 
   const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [locationOpen, setLocationOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
 
-  // Default the browsed location to the first active restaurant.
+  // Dishes are searched in every restaurant once typing pauses.
   useEffect(() => {
-    if (!restaurantId && restaurants && restaurants.length > 0) {
-      setRestaurantId(restaurants[0].id);
-    }
-  }, [restaurantId, restaurants, setRestaurantId]);
+    const timer = setTimeout(() => setQuery(search.trim()), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const { data: matches } = useDishSearch(query);
 
-  const current = restaurants?.find((r) => r.id === restaurantId) ?? restaurants?.[0];
-  const { data: currentMenu } = useRestaurantMenu(current?.id);
+  const restaurantMatches = useMemo(() => matchRestaurants(restaurants, search), [restaurants, search]);
+  const dishMatches = useMemo(
+    () => (query.length >= 2 ? groupDishes(matches ?? [], restaurants, place) : []),
+    [matches, restaurants, place, query],
+  );
 
-  const query = search.trim().toLowerCase();
-  const suggestions = useMemo(() => {
-    if (!query) return [];
-    return (currentMenu ?? []).filter(
-      (item) => item.name.toLowerCase().includes(query) || item.category.toLowerCase().includes(query),
-    );
-  }, [currentMenu, query]);
-
-  const goToSearch = (q: string) => {
-    if (!current) return;
+  const goToResults = (q: string) => {
     setSearchOpen(false);
-    navigate(`/restaurants/${current.id}${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+    void navigate(`/search?q=${encodeURIComponent(q)}`);
   };
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    goToSearch(search.trim());
+    if (search.trim()) goToResults(search.trim());
   };
 
-  const pickSuggestion = (item: MenuItem) => {
-    setSearch(item.name);
-    goToSearch(item.name);
-  };
+  const typed = search.trim().length > 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-cream">
@@ -82,7 +67,7 @@ export function StorefrontLayout() {
           </Link>
 
           <div className="relative hidden max-w-md flex-1 md:block">
-            <form onSubmit={submitSearch}>
+            <form onSubmit={submitSearch} role="search">
               <div className="flex items-center gap-2 rounded-xl bg-white/95 px-4 py-2">
                 <button
                   type="submit"
@@ -93,18 +78,22 @@ export function StorefrontLayout() {
                 </button>
                 <input
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setSearchOpen(true);
+                  }}
                   onFocus={() => setSearchOpen(true)}
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') setSearchOpen(false);
                   }}
-                  placeholder="Rechercher..."
+                  placeholder="Un plat, un restaurant…"
+                  aria-label="Rechercher un plat ou un restaurant"
                   className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-neutral-400"
                 />
               </div>
             </form>
 
-            {searchOpen && query && (
+            {searchOpen && typed && (
               <>
                 <button
                   aria-label="Fermer"
@@ -112,40 +101,67 @@ export function StorefrontLayout() {
                   onClick={() => setSearchOpen(false)}
                 />
                 <div className="animate-dropdown absolute left-0 right-0 z-40 mt-2 origin-top overflow-hidden rounded-xl border border-brand/10 bg-white py-1 text-ink shadow-[var(--shadow-lift)]">
-                  {suggestions.length === 0 ? (
+                  {restaurantMatches.length > 0 && <SuggestionHeading>Restaurants</SuggestionHeading>}
+                  {restaurantMatches.slice(0, MAX_RESTAURANTS).map((r) => (
+                    <button
+                      key={r.id}
+                      onClick={() => {
+                        setSearch('');
+                        setSearchOpen(false);
+                        void navigate(`/restaurants/${r.id}`);
+                      }}
+                      className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-brand-pale"
+                    >
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-pale text-brand">
+                        <Store size={17} aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-brand">{r.name}</span>
+                        <span className="block truncate text-xs text-neutral-400">
+                          {r.address}, {r.city}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+
+                  {dishMatches.length > 0 && <SuggestionHeading>Plats</SuggestionHeading>}
+                  {dishMatches.slice(0, MAX_DISHES).map((dish) => (
+                    <button
+                      key={dish.name}
+                      onClick={() => goToResults(dish.name)}
+                      className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-brand-pale"
+                    >
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent/30 text-brand-dark">
+                        <UtensilsCrossed size={16} aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-brand">{dish.name}</span>
+                        <span className="block truncate text-xs text-neutral-400">
+                          {dish.offers.length === 1
+                            ? `Chez ${dish.offers[0].restaurant.name}`
+                            : `Dans ${dish.offers.length} restaurants`}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-sm font-bold text-brand">
+                        {dish.offers.length > 1 ? 'dès ' : ''}
+                        {formatPrice(dish.fromCents)}
+                      </span>
+                    </button>
+                  ))}
+
+                  {restaurantMatches.length === 0 && dishMatches.length === 0 ? (
                     <p className="px-4 py-3 text-sm text-neutral-400">
-                      Aucun plat trouvé pour « {search.trim()} »
+                      {query !== search.trim() || search.trim().length < 2
+                        ? 'Recherche…'
+                        : `Aucun résultat pour « ${search.trim()} »`}
                     </p>
                   ) : (
-                    <>
-                      {suggestions.slice(0, MAX_SUGGESTIONS).map((item) => (
-                        <button
-                          key={item.id}
-                          onClick={() => pickSuggestion(item)}
-                          className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-brand-pale"
-                        >
-                          <div
-                            className="h-10 w-10 shrink-0 rounded-lg bg-cover bg-center"
-                            style={{ backgroundImage: `url(${dishPhoto(item.name, item.category)})` }}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-brand">{item.name}</p>
-                            <p className="truncate text-xs text-neutral-400">{item.category}</p>
-                          </div>
-                          <span className="shrink-0 text-sm font-bold text-brand">
-                            {formatPrice(item.priceCents)}
-                          </span>
-                        </button>
-                      ))}
-                      {suggestions.length > MAX_SUGGESTIONS && (
-                        <button
-                          onClick={() => goToSearch(search.trim())}
-                          className="w-full border-t border-brand/10 px-4 py-2.5 text-left text-sm font-semibold text-brand transition hover:bg-brand-pale"
-                        >
-                          Voir les {suggestions.length} résultats pour « {search.trim()} »
-                        </button>
-                      )}
-                    </>
+                    <button
+                      onClick={() => goToResults(search.trim())}
+                      className="w-full border-t border-brand/10 px-4 py-2.5 text-left text-sm font-semibold text-brand transition hover:bg-brand-pale"
+                    >
+                      Voir tous les résultats pour « {search.trim()} »
+                    </button>
                   )}
                 </div>
               </>
@@ -153,47 +169,15 @@ export function StorefrontLayout() {
           </div>
 
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
-            {/* Location / restaurant picker */}
-            <div className="relative">
-              <button
-                onClick={() => setLocationOpen((v) => !v)}
-                className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm text-white/90 transition hover:bg-white/10"
-              >
-                <MapPin size={16} />
-                <span className="hidden max-w-[160px] truncate sm:inline">
-                  {current ? current.name : 'Choisir un restaurant'}
-                </span>
-                <ChevronDown size={14} />
-              </button>
-              {locationOpen && (
-                <>
-                  <button
-                    aria-label="Fermer"
-                    className="fixed inset-0 z-30 cursor-default"
-                    onClick={() => setLocationOpen(false)}
-                  />
-                  <div className="absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-xl border border-brand/10 bg-white py-1 text-ink shadow-[var(--shadow-lift)]">
-                    <p className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">
-                      Choisir un restaurant
-                    </p>
-                    {(restaurants ?? []).map((r) => (
-                      <button
-                        key={r.id}
-                        onClick={() => {
-                          setRestaurantId(r.id);
-                          setLocationOpen(false);
-                        }}
-                        className={`flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition hover:bg-brand-pale ${
-                          r.id === restaurantId ? 'font-semibold text-brand' : 'text-neutral-600'
-                        }`}
-                      >
-                        <Store size={14} className="shrink-0" /> {r.name}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+            <Link
+              to="/search"
+              aria-label="Rechercher"
+              className="grid h-10 w-10 place-items-center rounded-full transition hover:bg-white/10 md:hidden"
+            >
+              <Search size={20} />
+            </Link>
+
+            {userId && <NotificationBell />}
 
             <button
               onClick={() => navigate('/cart')}
@@ -211,13 +195,13 @@ export function StorefrontLayout() {
             {/* User menu */}
             <div className="relative">
               <button
-                onClick={() => (accessToken ? setUserOpen((v) => !v) : navigate('/login'))}
+                onClick={() => (isLoggedIn ? setUserOpen((v) => !v) : navigate('/login'))}
                 className="grid h-10 w-10 place-items-center rounded-full transition hover:bg-white/10"
                 aria-label="Compte"
               >
                 <User size={20} />
               </button>
-              {userOpen && accessToken && (
+              {userOpen && isLoggedIn && (
                 <>
                   <button
                     aria-label="Fermer"
@@ -245,11 +229,13 @@ export function StorefrontLayout() {
                     {roles.includes('admin') && (
                       <MenuLink to="/admin" icon={Store} label="Portail siège" onClick={() => setUserOpen(false)} />
                     )}
+                    {roles.includes('livreur') && (
+                      <MenuLink to="/courier" icon={Truck} label="Espace livreur" onClick={() => setUserOpen(false)} />
+                    )}
                     <button
                       onClick={() => {
                         setUserOpen(false);
                         logout();
-                        navigate('/login');
                       }}
                       className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
                     >
@@ -270,6 +256,10 @@ export function StorefrontLayout() {
       <Footer />
     </div>
   );
+}
+
+function SuggestionHeading({ children }: { children: React.ReactNode }) {
+  return <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">{children}</p>;
 }
 
 function MenuLink({

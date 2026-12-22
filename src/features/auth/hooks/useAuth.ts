@@ -1,34 +1,18 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { authApi } from '../api/authApi';
 import type { LoginResponse } from '../types/auth.types';
-import { decodeJwt, useAuthStore } from '../../../store/authStore';
+import { sessionFromToken, useAuthStore } from '../../../store/authStore';
 import { useCartStore } from '../../../store/cartStore';
+import { useChatStore } from '../../../store/chatStore';
 
 type Credentials = { email: string; password: string };
 
-export const COURIER_MOBILE_ONLY_MESSAGE =
-  "Les livreurs se connectent uniquement depuis l'application mobile.";
-
-/** Hydrates the session store from a login response's JWT. Courier accounts are
- *  refused: they sign in from the mobile app only. */
+/** Hydrates the session store from a login response. Only the access token
+ *  is kept, in memory: the refresh token stays in its HttpOnly cookie. */
 export function useHydrateSession() {
   const setSession = useAuthStore((s) => s.setSession);
-  return (data: LoginResponse) => {
-    const claims = decodeJwt(data.access_token);
-    const roles = (claims.role_slugs as string[]) ?? [];
-    if (roles.includes('livreur')) {
-      void authApi.logout(data.refresh_token).catch(() => undefined);
-      throw new Error(COURIER_MOBILE_ONLY_MESSAGE);
-    }
-    setSession({
-      accessToken: data.access_token,
-      refreshToken: data.refresh_token,
-      userId: (claims.sub as string) ?? null,
-      email: (claims.email as string) ?? null,
-      tenantId: (claims.tenant_id as string) || null,
-      roles,
-    });
-  };
+  return (data: Pick<LoginResponse, 'access_token'>) => setSession(sessionFromToken(data.access_token));
 }
 
 /** Providers enabled server-side. Fails soft: if auth-service can't answer,
@@ -51,29 +35,44 @@ export function useLogin() {
   });
 }
 
-/** Register mutation: creates a client account, then logs in automatically. */
+/** Register mutation: creates a client account, then signs in at once —
+ *  unless the email must be confirmed first (verificationRequired). */
 export function useRegister() {
   const hydrate = useHydrateSession();
   return useMutation({
     mutationFn: async ({ email, password }: Credentials) => {
-      await authApi.register(email, password);
-      return authApi.login(email, password);
+      const created = await authApi.register(email, password);
+      if (created.email_verification_required) return { verificationRequired: true as const };
+      return { verificationRequired: false as const, session: await authApi.login(email, password) };
     },
-    onSuccess: hydrate,
+    onSuccess: (result) => {
+      if (!result.verificationRequired) hydrate(result.session);
+    },
   });
 }
 
-/** Clears the session server- and client-side. */
+/**
+ * Clears the session server- and client-side, with everything the account
+ * left behind (cached pages, cart, assistant conversation), and opens the
+ * login page. The next account never sees the previous one's data, and the
+ * page being left is not remembered as a place to come back to.
+ */
 export function useLogout() {
-  const { refreshToken, logout } = useAuthStore();
+  const logout = useAuthStore((s) => s.logout);
   const clearCart = useCartStore((s) => s.clear);
+  const resetChat = useChatStore((s) => s.reset);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   return () => {
-    if (refreshToken) {
-      void authApi.logout(refreshToken).catch(() => undefined);
-    }
+    // The refresh cookie travels with the call: auth-service revokes it.
+    void authApi.logout().catch(() => undefined);
+    // Leaving first: the guarded page is gone before the session is.
+    void navigate('/login', { replace: true });
     logout();
     clearCart();
+    resetChat();
+    queryClient.clear();
   };
 }
 

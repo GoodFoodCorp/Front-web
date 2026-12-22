@@ -1,22 +1,22 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { Place } from '../features/restaurants/finder';
 
 /**
- * The "location" the storefront is currently browsing — i.e. which
- * restaurant's menu is shown on the homepage. Mirrors the location picker
- * in the Figma header. A customer can switch it at any time; it has no
- * relation to a franchisee's tenant_id.
+ * Where the customer looks for restaurants from: the town, postal code,
+ * address or position they picked (restaurants and dishes sorted by
+ * distance). Stays in this browser only.
  */
 interface LocationState {
-  restaurantId: string | null;
-  setRestaurantId: (id: string) => void;
+  place: Place | null;
+  setPlace: (place: Place | null) => void;
 }
 
 export const useLocationStore = create<LocationState>()(
   persist(
     (set) => ({
-      restaurantId: null,
-      setRestaurantId: (id) => set({ restaurantId: id }),
+      place: null,
+      setPlace: (place) => set({ place }),
     }),
     { name: 'goodfood.location' },
   ),

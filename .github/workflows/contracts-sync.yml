@@ -1,0 +1,33 @@
+name: Contracts sync
+
+# Les contrats de référence vivent dans contracts/ ; chaque service en garde une
+# copie à l'identique. Ce workflow compare les copies de la branche develop de
+# chaque service à la référence: une copie oubliée ou modifiée à la main échoue ici.
+on:
+  pull_request:
+    paths:
+      - "contracts/**"
+      - ".github/workflows/contracts-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (référence)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: Front-web
+
+      - name: Récupération des services (develop)
+        run: |
+          for r in Order-service Menu-service Payment-service Stock-service Franchise-service Analytics-service Delivery-service; do
+            git clone --quiet --depth 1 --branch develop "https://github.com/GoodFoodCorp/$r.git" "$r"
+          done
+
+      - name: Comparaison des copies
+        run: Front-web/contracts/check-sync.sh "$PWD"
