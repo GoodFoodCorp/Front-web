@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, MapPin, Search, Store } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
@@ -22,6 +22,10 @@ export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [text, setText] = useState(searchParams.get('q') ?? '');
   const [query, setQuery] = useState(text.trim());
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
   const place = useLocationStore((s) => s.place);
   const { data: restaurants = [], isLoading: restaurantsLoading } = useRestaurants();
   const { data: matches, isFetching } = useDishSearch(query);
@@ -51,7 +55,7 @@ export function SearchPage() {
         <Search size={18} aria-hidden className="shrink-0 text-neutral-400" />
         <input
           type="search"
-          autoFocus
+          ref={inputRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Un plat, un restaurant, une ville…"

@@ -204,6 +204,7 @@ export function RestaurantFinder({
                     <div
                       id={`${listId}-${i}`}
                       role="option"
+                      tabIndex={-1}
                       aria-selected={i === active}
                       onMouseDown={(e) => {
                         e.preventDefault();
