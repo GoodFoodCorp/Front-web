@@ -1,14 +1,14 @@
 /* oxlint-disable react/only-export-components -- utilitaire de test, pas de rechargement à chaud */
 import type { ReactElement, ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, type To } from 'react-router-dom';
 import { render, renderHook, type RenderHookOptions } from '@testing-library/react';
 
 export function newQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
 }
 
-export function Providers({ children, route = '/', client }: { children: ReactNode; route?: string; client?: QueryClient }) {
+export function Providers({ children, route = '/', client }: { children: ReactNode; route?: To | { pathname: string; state?: unknown }; client?: QueryClient }) {
   return (
     <QueryClientProvider client={client ?? newQueryClient()}>
       <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
@@ -17,7 +17,7 @@ export function Providers({ children, route = '/', client }: { children: ReactNo
 }
 
 /** Monte une page dans un routeur mémoire ; `path` sert aux routes à paramètres. */
-export function renderPage(ui: ReactElement, opts: { route?: string; path?: string } = {}) {
+export function renderPage(ui: ReactElement, opts: { route?: string | { pathname: string; state?: unknown }; path?: string } = {}) {
   const client = newQueryClient();
   const content = opts.path ? (
     <Routes>
