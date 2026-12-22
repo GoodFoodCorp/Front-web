@@ -4,11 +4,14 @@ import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { Input } from '../components/Input';
+import { Select } from '../components/Select';
 import { Modal } from '../components/Modal';
 import { RecipeEditor, validateRecipe } from '../components/RecipeEditor';
 import type { StockStatus } from '../components/RecipeEditor';
 import { Spinner } from '../components/Spinner';
 import { Switch } from '../components/Switch';
+import { AllergenList } from '../features/catalog/components/AllergenList';
+import { AllergenPicker } from '../features/catalog/components/AllergenPicker';
 import {
   useCategories,
   useCreateMenuItem,
@@ -146,20 +149,18 @@ function DishesTab({ isAdmin }: { isAdmin: boolean }) {
           <Input
             className="pl-9"
             placeholder="Rechercher un plat..."
+            aria-label="Rechercher un plat"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <select
+        <Select
+          aria-label="Catégorie"
+          className="w-56"
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="rounded-xl border border-brand/15 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand"
-        >
-          <option>{ALL}</option>
-          {categoryNames.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+          onChange={setCategory}
+          options={[ALL, ...categoryNames].map((c) => ({ value: c, label: c }))}
+        />
         <Button
           className="ml-auto"
           onClick={() => {
@@ -199,6 +200,7 @@ function DishesTab({ isAdmin }: { isAdmin: boolean }) {
               emoji: editing.emoji,
               available: editing.available,
               ingredients: editing.ingredients,
+              allergens: editing.allergens,
               image_data_url: editing.imageUrl,
             }}
             stockNames={stockNames}
@@ -250,6 +252,7 @@ const EMPTY_DISH_FORM: MenuItemForm = {
   emoji: '🍔',
   available: true,
   ingredients: [],
+  allergens: [],
   image_data_url: '',
 };
 
@@ -301,6 +304,7 @@ function DishCard({
             ))}
           </div>
         )}
+        <AllergenList allergens={item.allergens} className="mt-2" />
         <div className="mt-4 flex gap-2">
           {canEdit && (
             <Button variant="ghost" onClick={onEdit} className="flex-1 py-2 text-sm">
@@ -458,13 +462,14 @@ function DishFormFields({
     const payload: MenuItemForm = {
       name: form.name,
       description: form.description,
-      price_cents: Math.round(parseFloat(form.priceEuros || '0') * 100),
+      price_cents: Math.round(Number.parseFloat(form.priceEuros || '0') * 100),
       category: form.category,
       emoji: form.emoji || '🍽️',
       available: form.available,
       // Franchisees: the customer-facing list is derived from the recipe.
       ingredients:
         !isAdmin && editedRecipe !== null ? editedRecipe.map((l) => l.stockItemName) : form.ingredients,
+      allergens: form.allergens,
       image_data_url: form.image_data_url,
     };
     setSaving(true);
@@ -516,15 +521,12 @@ function DishFormFields({
             <Input value={form.emoji} onChange={(e) => setForm({ ...form, emoji: e.target.value })} />
           </Field>
           <Field label="Catégorie" className="sm:col-span-7">
-            <select
-              className="w-full rounded-xl border border-brand/15 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand"
+            <Select
+              aria-label="Catégorie"
               value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
-            >
-              {categories.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
+              onChange={(v) => setForm({ ...form, category: v })}
+              options={categories.map((c) => ({ value: c, label: c }))}
+            />
           </Field>
           <Field label="Prix (€)" className="sm:col-span-5">
             <Input
@@ -585,6 +587,13 @@ function DishFormFields({
           )}
         </FormSection>
       )}
+
+      <FormSection
+        title="Allergènes"
+        hint="Obligatoire : les clients voient ces allergènes sur la carte avant de commander. Cochez tous ceux que le plat contient, même en trace."
+      >
+        <AllergenPicker value={form.allergens} onChange={(allergens) => setForm({ ...form, allergens })} />
+      </FormSection>
 
       <FormSection title="Visibilité">
         <label className="flex items-center gap-3 text-sm font-semibold text-neutral-700">
@@ -965,7 +974,7 @@ function PlanFormFields({
     const payload: MenuPlanForm = {
       name: form.name,
       description: form.description,
-      price_cents: Math.round(parseFloat(form.priceEuros || '0') * 100),
+      price_cents: Math.round(Number.parseFloat(form.priceEuros || '0') * 100),
       emoji: form.emoji || '🍽️',
       available: form.available,
       dish_ids: form.dish_ids,

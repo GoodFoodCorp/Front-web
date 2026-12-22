@@ -1,3 +1,5 @@
+import type { StripeCardElement } from '@stripe/stripe-js';
+
 export type OrderStatus =
   | 'PLACED'
   | 'PAYMENT_PENDING'
@@ -30,7 +32,23 @@ export interface Order {
   items: OrderItem[];
   placed_at: string;
   confirmed_at?: string;
+  fulfillment: Fulfillment;
+  delivery_fee_cents: number;
+  tip_cents: number;
+  estimated_minutes?: number;
+  courier_id?: string;
+  cancellation?: OrderCancellation;
 }
+
+/** Who cancelled the order, and why. */
+export interface OrderCancellation {
+  by: 'CUSTOMER' | 'RESTAURANT' | 'HEAD_OFFICE';
+  reason: string;
+  comment?: string;
+  at?: string;
+}
+
+export type Fulfillment = 'DELIVERY' | 'PICKUP';
 
 export interface PaymentIntent {
   intent_id: string;
@@ -52,4 +70,18 @@ export interface CreateOrderPayload {
   delivery_address: string;
   items: CreateOrderItem[];
   promo_code?: string;
+  fulfillment: Fulfillment;
+  tip_cents: number;
+}
+
+/** What the customer chose at checkout besides the order itself. */
+export interface CheckoutRequest {
+  order: CreateOrderPayload;
+  /** One of the customer's saved cards… */
+  paymentMethodId?: string;
+  /** …or a card typed now (Stripe), kept afterwards if saveCard. */
+  newCard?: StripeCardElement;
+  saveCard?: boolean;
+  /** Same key for every retry of one checkout: never two orders. */
+  idempotencyKey: string;
 }

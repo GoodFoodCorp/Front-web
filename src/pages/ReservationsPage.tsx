@@ -5,6 +5,7 @@ import { Calendar } from '../components/Calendar';
 import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
 import { Input } from '../components/Input';
+import { Select } from '../components/Select';
 import { Modal } from '../components/Modal';
 import { Spinner } from '../components/Spinner';
 import { TimeSlotPicker } from '../components/TimeSlotPicker';
@@ -123,33 +124,26 @@ function BookingForm({ onDone }: { onDone: () => void }) {
     form.restaurantId,
     form.date,
   );
+  // A slot is unavailable when its remaining covers cannot seat the party.
   const fullSlots = (availability ?? [])
-    .filter((a) => a.full)
-    .flatMap((a) => {
-      const hour = String(a.hour).padStart(2, '0');
-      return [`${hour}:00`, `${hour}:30`];
-    });
+    .filter((a) => a.remainingCovers < Number(form.partySize || 1))
+    .map((a) => a.time);
 
   return (
     <form onSubmit={submit} className="space-y-3">
       <div>
         <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Restaurant</label>
-        <select
+        <Select
+          aria-label="Restaurant"
           value={form.restaurantId}
-          onChange={(e) => setForm({ ...form, restaurantId: e.target.value })}
-          className="w-full rounded-xl border border-brand/15 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-        >
-          <option value="">Choisir un restaurant…</option>
-          {restaurants?.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => setForm({ ...form, restaurantId: v })}
+          placeholder="Choisir un restaurant…"
+          options={(restaurants ?? []).map((r) => ({ value: r.id, label: r.name, hint: r.city }))}
+        />
       </div>
       <div>
-        <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Nom</label>
-        <Input
+        <label htmlFor="reservation-name" className="mb-1.5 block text-sm font-semibold text-neutral-700">Nom</label>
+        <Input id="reservation-name"
           required
           value={form.customerName}
           onChange={(e) => setForm({ ...form, customerName: e.target.value })}
@@ -181,8 +175,8 @@ function BookingForm({ onDone }: { onDone: () => void }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Couverts</label>
-          <Input
+          <label htmlFor="reservation-party" className="mb-1.5 block text-sm font-semibold text-neutral-700">Couverts</label>
+          <Input id="reservation-party"
             type="number"
             min="1"
             max="20"
@@ -192,8 +186,8 @@ function BookingForm({ onDone }: { onDone: () => void }) {
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Téléphone</label>
-          <Input
+          <label htmlFor="reservation-phone" className="mb-1.5 block text-sm font-semibold text-neutral-700">Téléphone</label>
+          <Input id="reservation-phone"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
             placeholder="06 01 02 03 04"

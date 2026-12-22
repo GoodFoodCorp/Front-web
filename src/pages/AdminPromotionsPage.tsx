@@ -22,6 +22,7 @@ const EMPTY_FORM: PromoCodeForm = {
   min_order_amount_cents: 0,
   max_redemptions: null,
   is_active: true,
+  once_per_customer: false,
 };
 
 export function AdminPromotionsPage() {
@@ -104,6 +105,7 @@ export function AdminPromotionsPage() {
                     <td className="px-5 py-3 text-neutral-500">
                       {p.redemptions_used}
                       {p.max_redemptions != null ? ` / ${p.max_redemptions}` : ''}
+                      {p.once_per_customer && <span className="block text-xs">1 par client</span>}
                     </td>
                     <td className="px-5 py-3">
                       <Badge tone={p.is_active ? 'green' : 'gray'}>{p.is_active ? 'Actif' : 'Inactif'}</Badge>
@@ -117,10 +119,13 @@ export function AdminPromotionsPage() {
                           variant="ghost"
                           disabled={p.redemptions_used > 0 || remove.isPending}
                           title={p.redemptions_used > 0 ? 'Un code déjà utilisé ne peut pas être supprimé' : undefined}
-                          onClick={() => remove.mutate(p.id)}
+                          onClick={() => {
+                            if (window.confirm(`Supprimer définitivement le code ${p.code} ?`)) remove.mutate(p.id);
+                          }}
+                          aria-label={`Supprimer le code ${p.code}`}
                           className="px-3 py-1.5 text-xs text-red-600 hover:bg-red-50"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden />
                         </Button>
                       </div>
                     </td>
@@ -166,6 +171,7 @@ function PromoForm({
           max_redemptions: promo.max_redemptions,
           expires_at: promo.expires_at,
           is_active: promo.is_active,
+          once_per_customer: promo.once_per_customer,
         }
       : EMPTY_FORM,
   );
@@ -229,6 +235,14 @@ function PromoForm({
           onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
         />
         Code actif
+      </label>
+      <label className="flex items-center gap-2 text-sm font-semibold text-neutral-600 sm:col-span-2">
+        <input
+          type="checkbox"
+          checked={form.once_per_customer}
+          onChange={(e) => setForm({ ...form, once_per_customer: e.target.checked })}
+        />
+        Une seule utilisation par client (offre de bienvenue)
       </label>
       {error && (
         <p className="sm:col-span-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   Camera,
@@ -21,6 +21,7 @@ import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { Input } from '../components/Input';
+import { Select } from '../components/Select';
 import { Modal } from '../components/Modal';
 import { Spinner } from '../components/Spinner';
 import { Switch } from '../components/Switch';
@@ -34,13 +35,17 @@ import {
   useUpdateProfile,
   useUploadAvatar,
 } from '../features/profile/hooks/useProfile';
-import type { UserProfile } from '../features/profile/types/profile.types';
+import type { AddressForm, UserProfile } from '../features/profile/types/profile.types';
 import { useAuthStore } from '../store/authStore';
 import { useChangePassword, useDeleteAccount, useLogout } from '../features/auth/hooks/useAuth';
 import { useFavorites, useRemoveFavorite } from '../features/favorites/hooks/useFavorites';
 import { useMenuItemsByIds } from '../features/catalog/hooks/useMenu';
 import { useRestaurants } from '../features/restaurants/hooks/useRestaurants';
-import { useAddPaymentMethod, usePaymentHistory, usePaymentMethods, useRemovePaymentMethod } from '../features/payments/hooks/usePayments';
+import { usePaymentHistory, usePaymentMethods, useRemovePaymentMethod } from '../features/payments/hooks/usePayments';
+import { profileApi } from '../features/profile/api/profileApi';
+import { AddCardForm } from '../features/payments/components/AddCardForm';
+import { AddressAutocomplete } from '../features/restaurants/components/AddressAutocomplete';
+import { EU_COUNTRIES } from '../utils/euCountries';
 import { formatDateTime, formatPrice } from '../utils/format';
 import { dishPhoto } from '../utils/images';
 
@@ -66,7 +71,6 @@ const STATIC_ITEMS: { key: Tab | string; label: string; icon: typeof UserIcon; c
 const TAB_KEYS: Tab[] = ['profile', 'addresses', 'payments', 'favorites', 'settings'];
 
 export function ProfilePage() {
-  const navigate = useNavigate();
   const email = useAuthStore((s) => s.email);
   const roles = useAuthStore((s) => s.roles);
   const logout = useLogout();
@@ -143,10 +147,7 @@ export function ProfilePage() {
             })}
             <div className="!mt-3 border-t border-brand/10 pt-3">
               <button
-                onClick={() => {
-                  logout();
-                  navigate('/login');
-                }}
+                onClick={logout}
                 className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
               >
                 <LogOut size={17} /> Déconnexion
@@ -324,19 +325,23 @@ function ReadOnlyValue({ value }: { value: string }) {
   );
 }
 
+const EMPTY_ADDRESS: AddressForm = { label: '', street: '', zip_code: '', city: '', country_code: 'FR', is_default: false };
+
 function AddressesPanel() {
   const { data: addresses, isLoading } = useMyAddresses();
   const add = useAddAddress();
   const remove = useDeleteAddress();
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ label: '', street: '', zip_code: '', city: '', is_default: false });
+  const [form, setForm] = useState<AddressForm>(EMPTY_ADDRESS);
+  const [search, setSearch] = useState('');
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     add.mutate(form, {
       onSuccess: () => {
         setShowForm(false);
-        setForm({ label: '', street: '', zip_code: '', city: '', is_default: false });
+        setForm(EMPTY_ADDRESS);
+        setSearch('');
       },
     });
   };
@@ -371,14 +376,39 @@ function AddressesPanel() {
               onChange={(e) => setForm({ ...form, label: e.target.value })}
             />
           </Field>
-          <Field label="Rue" className="sm:col-span-4">
+          <Field label="Rechercher l’adresse" className="sm:col-span-4">
+            <AddressAutocomplete
+              value={search}
+              onChange={setSearch}
+              onSelect={(found) => {
+                setSearch(found.label);
+                setForm((f) => ({
+                  ...f,
+                  street: found.street,
+                  zip_code: found.postalCode,
+                  city: found.city,
+                  country_code: found.countryCode,
+                }));
+              }}
+              placeholder="Ex. 10 rue de Rennes, Paris"
+            />
+          </Field>
+          <Field label="Rue" className="sm:col-span-6">
             <Input required value={form.street} onChange={(e) => setForm({ ...form, street: e.target.value })} />
           </Field>
           <Field label="Code postal" className="sm:col-span-2">
             <Input value={form.zip_code} onChange={(e) => setForm({ ...form, zip_code: e.target.value })} />
           </Field>
-          <Field label="Ville" className="sm:col-span-4">
+          <Field label="Ville" className="sm:col-span-2">
             <Input required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+          </Field>
+          <Field label="Pays" className="sm:col-span-2">
+            <Select
+              aria-label="Pays"
+              value={form.country_code}
+              onChange={(v) => setForm({ ...form, country_code: v })}
+              options={EU_COUNTRIES.map((c) => ({ value: c.code, label: c.name }))}
+            />
           </Field>
           <label className="sm:col-span-6 flex items-center gap-2 text-sm font-semibold text-neutral-600">
             <input
@@ -448,32 +478,22 @@ const CARD_BRAND_ICON: Record<string, string> = {
   Carte: '💳',
 };
 
+/** Saves the user's personal data as a JSON file (GDPR access right). */
+async function downloadMyData() {
+  const data = await profileApi.exportMyData();
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'goodfood-mes-donnees.json';
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function PaymentsPanel() {
   const { data: history, isLoading: historyLoading } = usePaymentHistory();
   const { data: methods, isLoading: methodsLoading } = usePaymentMethods();
-  const addMethod = useAddPaymentMethod();
   const removeMethod = useRemovePaymentMethod();
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ cardholder_name: '', card_number: '', exp_month: '', exp_year: '', is_default: false });
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    addMethod.mutate(
-      {
-        cardholder_name: form.cardholder_name,
-        card_number: form.card_number,
-        exp_month: Number(form.exp_month),
-        exp_year: Number(form.exp_year),
-        is_default: form.is_default,
-      },
-      {
-        onSuccess: () => {
-          setShowForm(false);
-          setForm({ cardholder_name: '', card_number: '', exp_month: '', exp_year: '', is_default: false });
-        },
-      },
-    );
-  };
 
   return (
     <div className="space-y-6">
@@ -482,15 +502,12 @@ function PaymentsPanel() {
           <div>
             <h2 className="font-display text-lg font-bold text-brand">Moyens de paiement</h2>
             <p className="text-sm text-neutral-400">
-              Mode démonstration — aucune carte réelle n'est traitée ni transmise à un processeur.
+              Cartes enregistrées chez Stripe — leur numéro n'est jamais stocké par Good Food.
             </p>
           </div>
           <Button
             variant="ghost"
-            onClick={() => {
-              addMethod.reset();
-              setShowForm(true);
-            }}
+            onClick={() => setShowForm(true)}
             className="px-3 py-1.5"
           >
             <Plus size={16} /> Ajouter une carte
@@ -499,66 +516,7 @@ function PaymentsPanel() {
 
         {showForm && (
           <Modal title="Ajouter une carte" onClose={() => setShowForm(false)} maxWidth="max-w-xl">
-          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-6">
-            <Field label="Nom du titulaire" className="sm:col-span-6">
-              <Input
-                autoFocus
-                required
-                value={form.cardholder_name}
-                onChange={(e) => setForm({ ...form, cardholder_name: e.target.value })}
-              />
-            </Field>
-            <Field label="Numéro de carte" className="sm:col-span-3">
-              <Input
-                placeholder="4242 4242 4242 4242"
-                required
-                value={form.card_number}
-                onChange={(e) => setForm({ ...form, card_number: e.target.value })}
-              />
-            </Field>
-            <Field label="Mois" className="sm:col-span-1">
-              <Input
-                type="number"
-                placeholder="MM"
-                min="1"
-                max="12"
-                required
-                value={form.exp_month}
-                onChange={(e) => setForm({ ...form, exp_month: e.target.value })}
-              />
-            </Field>
-            <Field label="Année" className="sm:col-span-2">
-              <Input
-                type="number"
-                placeholder="AAAA"
-                min="2024"
-                required
-                value={form.exp_year}
-                onChange={(e) => setForm({ ...form, exp_year: e.target.value })}
-              />
-            </Field>
-            <label className="sm:col-span-6 flex items-center gap-2 text-sm font-semibold text-neutral-600">
-              <input
-                type="checkbox"
-                checked={form.is_default}
-                onChange={(e) => setForm({ ...form, is_default: e.target.checked })}
-              />
-              Définir comme moyen de paiement par défaut
-            </label>
-            {addMethod.isError && (
-              <p className="sm:col-span-6 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
-                {(addMethod.error as Error).message}
-              </p>
-            )}
-            <div className="sm:col-span-6 flex gap-2">
-              <Button type="submit" disabled={addMethod.isPending}>
-                {addMethod.isPending ? 'Ajout…' : 'Ajouter la carte'}
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => setShowForm(false)}>
-                Annuler
-              </Button>
-            </div>
-          </form>
+            <AddCardForm onDone={() => setShowForm(false)} onCancel={() => setShowForm(false)} />
           </Modal>
         )}
 
@@ -726,7 +684,6 @@ function FavoritesPanel() {
 }
 
 function SettingsPanel() {
-  const navigate = useNavigate();
   const { data: prefs, isLoading: prefsLoading } = useNotificationPreferences();
   const updatePrefs = useUpdateNotificationPreferences();
   const changePassword = useChangePassword();
@@ -744,17 +701,15 @@ function SettingsPanel() {
     changePassword.mutate(
       { currentPassword: passwordForm.current, newPassword: passwordForm.next },
       {
-        onSuccess: () => {
-          setPasswordSuccess(true);
-          navigate('/login');
-        },
+        // The hook signs out and opens the login page.
+        onSuccess: () => setPasswordSuccess(true),
       },
     );
   };
 
   const submitDelete = (e: React.FormEvent) => {
     e.preventDefault();
-    deleteAccount.mutate(deletePassword, { onSuccess: () => navigate('/login') });
+    deleteAccount.mutate(deletePassword);
   };
 
   return (
@@ -767,31 +722,19 @@ function SettingsPanel() {
           <Spinner />
         ) : (
           <div className="mt-4 divide-y divide-brand/10">
-            <ToggleRow
-              label="Emails sur mes commandes"
-              hint="Confirmation, statut, livraison"
-              checked={prefs?.email_orders ?? true}
-              disabled={updatePrefs.isPending}
-              onChange={(checked) =>
-                prefs && updatePrefs.mutate({ ...prefs, email_orders: checked })
-              }
-            />
+            <div className="py-3">
+              <p className="text-sm font-semibold text-neutral-700">Emails sur mes commandes</p>
+              <p className="text-xs text-neutral-400">
+                Toujours envoyés : la facture de chaque commande payée. Le suivi en direct s’affiche dans l’application.
+              </p>
+            </div>
             <ToggleRow
               label="Emails promotionnels"
-              hint="Offres et nouveautés Good Food"
-              checked={prefs?.email_promos ?? true}
+              hint="Offres et nouveautés Good Food, uniquement si vous l’activez. Désinscription à tout moment."
+              checked={prefs?.email_promos ?? false}
               disabled={updatePrefs.isPending}
               onChange={(checked) =>
                 prefs && updatePrefs.mutate({ ...prefs, email_promos: checked })
-              }
-            />
-            <ToggleRow
-              label="SMS sur mes commandes"
-              hint="Alertes de livraison par SMS"
-              checked={prefs?.sms_orders ?? false}
-              disabled={updatePrefs.isPending}
-              onChange={(checked) =>
-                prefs && updatePrefs.mutate({ ...prefs, sms_orders: checked })
               }
             />
           </div>
@@ -856,8 +799,11 @@ function SettingsPanel() {
           <h2 className="font-display text-lg font-bold">Zone dangereuse</h2>
         </div>
         <p className="mt-1 text-sm text-neutral-500">
-          La suppression de votre compte est définitive et irréversible.
+          La suppression de votre compte est définitive et irréversible : vos données personnelles sont effacées.
         </p>
+        <Button variant="ghost" className="mt-3" onClick={() => void downloadMyData()}>
+          Télécharger mes données
+        </Button>
 
         {!deleteOpen ? (
           <Button variant="danger" className="mt-4" onClick={() => setDeleteOpen(true)}>

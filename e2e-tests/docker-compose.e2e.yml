@@ -1,0 +1,202 @@
+# Pile GoodFood minimale et isolée pour les tests de bout en bout.
+#
+# Les dépôts des services doivent être les voisins de Front-web (build: ../../<Service>).
+#
+#   docker compose -p goodfood-e2e -f docker-compose.e2e.yml up -d --build --wait
+#
+# Isolée: projet, réseau, volumes et ports propres (front sur 3300), aucun .env
+# des services n'est lu, aucune clé réelle. Paiements en mode "fake" (aucun
+# appel à Stripe), pas d'email, pas d'IA. Les secrets ci-dessous ne valent que
+# pour cette pile jetable.
+#
+# Services présents: auth, franchise, menu, stock, payment, order, delivery
+# (avec son MongoDB), promo, front (nginx) et RabbitMQ. Absents: user,
+# reservation, analytics, assistant, mobile.
+
+x-secrets: &secrets
+  JWT_SECRET: e2e-only-jwt-secret-0123456789abcdef0123456789abcdef
+  SERVICE_API_KEY: e2e-only-service-key
+
+x-db: &db
+  image: postgres:17-alpine
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-alpine
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  # ── auth ──
+  auth-db:
+    <<: *db
+    environment: { POSTGRES_USER: auth, POSTGRES_PASSWORD: auth, POSTGRES_DB: auth }
+  auth-service:
+    build: ../../MS-CICD-EXAMPLE
+    restart: unless-stopped
+    depends_on:
+      auth-db: { condition: service_healthy }
+      # Le seeder résout les restaurants des managers de démo auprès de franchise.
+      franchise-service: { condition: service_healthy }
+    environment:
+      <<: *secrets
+      DATABASE_URL: postgres://auth:auth@auth-db:5432/auth?sslmode=disable
+      FRANCHISE_SERVICE_URL: http://franchise-service:8089
+      USER_SERVICE_URL: http://user-service:8087 # absent: création de profil best-effort
+      AUTO_VERIFY_EMAIL: "true"
+      RATE_LIMIT_PER_MINUTE: "1000"
+
+  # ── franchise (restaurants) ──
+  franchise-db:
+    <<: *db
+    environment: { POSTGRES_USER: franchise, POSTGRES_PASSWORD: franchise, POSTGRES_DB: franchise }
+  franchise-service:
+    build: ../../Franchise-service
+    restart: unless-stopped
+    depends_on:
+      franchise-db: { condition: service_healthy }
+    environment:
+      <<: *secrets
+      ConnectionStrings__FranchiseDb: Host=franchise-db;Port=5432;Database=franchise;Username=franchise;Password=franchise
+      AUTH_SERVICE_URL: http://auth-service:8081
+      ADDRESS_SUGGEST_URL: disabled
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8089/healthz >/dev/null || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # ── menu ──
+  menu-db:
+    <<: *db
+    environment: { POSTGRES_USER: menu, POSTGRES_PASSWORD: menu, POSTGRES_DB: menu }
+  menu-service:
+    build: ../../Menu-service
+    restart: unless-stopped
+    depends_on:
+      menu-db: { condition: service_healthy }
+      franchise-service: { condition: service_healthy }
+    environment:
+      <<: *secrets
+      DATABASE_URL: postgres://menu:menu@menu-db:5432/menu?sslmode=disable
+      FRANCHISE_SERVICE_URL: http://franchise-service:8089
+
+  # ── stock ──
+  stock-db:
+    <<: *db
+    environment: { POSTGRES_USER: stock, POSTGRES_PASSWORD: stock, POSTGRES_DB: stock }
+  stock-service:
+    build: ../../Stock-service
+    restart: unless-stopped
+    depends_on:
+      stock-db: { condition: service_healthy }
+    environment:
+      <<: *secrets
+      MENU_SERVICE_URL: http://menu-service:8085
+      ConnectionStrings__StockDb: Host=stock-db;Port=5432;Database=stock;Username=stock;Password=stock
+
+  # ── payment (passerelle fake: toute intention réussit) ──
+  payment-db:
+    <<: *db
+    environment: { POSTGRES_USER: payment, POSTGRES_PASSWORD: payment, POSTGRES_DB: payment }
+  payment-service:
+    build: ../../Payment-service
+    restart: unless-stopped
+    depends_on:
+      payment-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    environment:
+      <<: *secrets
+      ENV: development
+      PAYMENT_GATEWAY: fake
+      DATABASE_URL: postgres://payment:payment@payment-db:5432/payment?sslmode=disable
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+
+  # ── order ──
+  order-db:
+    <<: *db
+    environment: { POSTGRES_USER: orders, POSTGRES_PASSWORD: orders, POSTGRES_DB: orders }
+  order-service:
+    build: ../../Order-service
+    restart: unless-stopped
+    depends_on:
+      order-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    environment:
+      <<: *secrets
+      DATABASE_URL: postgres://orders:orders@order-db:5432/orders?sslmode=disable
+      PAYMENT_SERVICE_URL: http://payment-service:8086
+      PROMO_SERVICE_URL: http://promo-service:8092
+      STOCK_SERVICE_URL: http://stock-service:8083
+      MENU_SERVICE_URL: http://menu-service:8085
+      FRANCHISE_SERVICE_URL: http://franchise-service:8089
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      FRONTEND_URL: http://localhost:3300
+
+  # ── delivery (MongoDB; itinéraires et géocodage désactivés: aucun appel externe) ──
+  delivery-db:
+    image: mongo:7
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  delivery-service:
+    build: ../../Delivery-service
+    restart: unless-stopped
+    depends_on:
+      delivery-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    environment:
+      <<: *secrets
+      MONGODB_URI: mongodb://delivery-db:27017/delivery_db
+      ORDER_SERVICE_URL: http://order-service:8082
+      FRANCHISE_SERVICE_URL: http://franchise-service:8089
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      IBAN_ENCRYPTION_KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
+      ROUTING_DISABLED: "true"
+      # Pas de rattrapage périodique: la course doit venir de l'événement RabbitMQ.
+      RECONCILE_INTERVAL_MS: "0"
+
+  # ── promo ──
+  promo-db:
+    <<: *db
+    environment: { POSTGRES_USER: promo, POSTGRES_PASSWORD: promo, POSTGRES_DB: promo }
+  promo-service:
+    build: ../../Promo-service
+    restart: unless-stopped
+    depends_on:
+      promo-db: { condition: service_healthy }
+    environment:
+      <<: *secrets
+      DATABASE_URL: postgres://promo:promo@promo-db:5432/promo?sslmode=disable
+
+  # ── front (nginx: SPA + proxy /api vers les services, une seule origine) ──
+  web-app:
+    build:
+      context: ..
+      args:
+        VITE_API_BASE_URL: http://localhost:3300
+        VITE_STRIPE_PUBLISHABLE_KEY: ""
+        VITE_SHOW_DEMO_ACCOUNTS: "true"
+    restart: unless-stopped
+    depends_on:
+      - auth-service
+      - order-service
+      - menu-service
+      - franchise-service
+      - payment-service
+      - stock-service
+      - delivery-service
+      - promo-service
+    ports:
+      - "3300:8080"

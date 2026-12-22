@@ -9,6 +9,8 @@ export interface PromoCode {
   starts_at: string;
   expires_at?: string;
   is_active: boolean;
+  /** Each customer may use it once (welcome offer). */
+  once_per_customer: boolean;
   created_at: string;
 }
 
@@ -20,6 +22,7 @@ export interface PromoCodeForm {
   max_redemptions: number | null;
   expires_at?: string;
   is_active: boolean;
+  once_per_customer: boolean;
 }
 
 export interface PromoPreview {
@@ -27,4 +30,14 @@ export interface PromoPreview {
   code: string;
   percent_off: number;
   discount_cents: number;
+}
+
+/** The welcome offer, as far as the visitor or the signed-in account goes. */
+export interface WelcomeOffer {
+  code: string;
+  percent_off: number;
+  /** Active, within its dates, not used up. */
+  available: boolean;
+  /** The signed-in customer may still use it (false for a visitor). */
+  eligible: boolean;
 }
