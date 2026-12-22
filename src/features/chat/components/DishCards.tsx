@@ -19,12 +19,11 @@ export function DishCards({ dishes }: { dishes: DishCard[] }) {
     <>
       <div className="-mx-1 mt-1.5 flex snap-x gap-2 overflow-x-auto px-1 pb-1" role="list" aria-label="Plats proposés">
         {dishes.map((d) => (
+          <div key={`${d.restaurant_id}-${d.id}`} role="listitem" className="w-36 shrink-0 snap-start">
           <button
-            key={`${d.restaurant_id}-${d.id}`}
             type="button"
-            role="listitem"
             onClick={() => setOpen(d)}
-            className="w-36 shrink-0 snap-start overflow-hidden rounded-xl border border-brand/10 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] focus-visible:ring-2 focus-visible:ring-brand/30"
+            className="w-full overflow-hidden rounded-xl border border-brand/10 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] focus-visible:ring-2 focus-visible:ring-brand/30"
           >
             <DishImage dish={d} className="h-20" />
             <span className="block p-2">
@@ -35,6 +34,7 @@ export function DishCards({ dishes }: { dishes: DishCard[] }) {
               </span>
             </span>
           </button>
+          </div>
         ))}
       </div>
       {open && <DishDetail dish={open} onClose={() => setOpen(null)} />}
