@@ -148,7 +148,7 @@ describe('ChatWidget - connecté', () => {
     renderChat();
     await openChat();
     await userEvent.type(screen.getByPlaceholderText('Écrivez votre message…'), 'idée ?{Enter}');
-    await userEvent.click(await screen.findByRole('listitem'));
+    await userEvent.click(within(await screen.findByRole('listitem')).getByRole('button'));
     expect(await screen.findByText('Composition')).toBeTruthy();
     await userEvent.click(await screen.findByRole('button', { name: /Ajouter au panier/ }));
     expect(useCartStore.getState().count()).toBe(1);

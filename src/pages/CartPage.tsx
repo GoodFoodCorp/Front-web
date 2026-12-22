@@ -153,7 +153,7 @@ export function CartPage() {
 
   const placeOrder = () => {
     if (!isLoggedIn) {
-      navigate('/login', { state: { from: '/cart' } });
+      void navigate('/login', { state: { from: '/cart' } });
       return;
     }
     if (!restaurantId) return;
@@ -331,9 +331,10 @@ export function CartPage() {
                   {addresses?.map((a) => (
                     <label
                       key={a.id}
+                      htmlFor={`address-${a.id}`}
                       className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${choice === a.id ? 'border-brand bg-brand-pale/50' : 'border-brand/10'}`}
                     >
-                      <input type="radio" name="address" className="mt-1" checked={choice === a.id} onChange={() => setAddressChoice(a.id)} />
+                      <input id={`address-${a.id}`} type="radio" name="address" className="mt-1" checked={choice === a.id} onChange={() => setAddressChoice(a.id)} />
                       <span>
                         <span className="font-display font-bold text-brand">{a.label}</span>
                         <span className="block text-neutral-500">{a.full_address}</span>
