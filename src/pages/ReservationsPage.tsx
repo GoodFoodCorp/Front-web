@@ -142,8 +142,8 @@ function BookingForm({ onDone }: { onDone: () => void }) {
         />
       </div>
       <div>
-        <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Nom</label>
-        <Input
+        <label htmlFor="reservation-name" className="mb-1.5 block text-sm font-semibold text-neutral-700">Nom</label>
+        <Input id="reservation-name"
           required
           value={form.customerName}
           onChange={(e) => setForm({ ...form, customerName: e.target.value })}
@@ -175,8 +175,8 @@ function BookingForm({ onDone }: { onDone: () => void }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Couverts</label>
-          <Input
+          <label htmlFor="reservation-party" className="mb-1.5 block text-sm font-semibold text-neutral-700">Couverts</label>
+          <Input id="reservation-party"
             type="number"
             min="1"
             max="20"
@@ -186,8 +186,8 @@ function BookingForm({ onDone }: { onDone: () => void }) {
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Téléphone</label>
-          <Input
+          <label htmlFor="reservation-phone" className="mb-1.5 block text-sm font-semibold text-neutral-700">Téléphone</label>
+          <Input id="reservation-phone"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
             placeholder="06 01 02 03 04"

@@ -6,6 +6,7 @@ afterEach(() => cleanup());
 
 // jsdom n'implémente pas ces API de mise en page.
 Element.prototype.scrollIntoView = () => undefined;
+Element.prototype.scrollTo = () => undefined;
 
 // recharts (ResponsiveContainer) observe la taille de leur parent.
 globalThis.ResizeObserver ??= class {
