@@ -132,8 +132,9 @@ function BookingForm({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={submit} className="space-y-3">
       <div>
-        <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Restaurant</label>
+        <label htmlFor="reservation-restaurant" className="mb-1.5 block text-sm font-semibold text-neutral-700">Restaurant</label>
         <Select
+          id="reservation-restaurant"
           aria-label="Restaurant"
           value={form.restaurantId}
           onChange={(v) => setForm({ ...form, restaurantId: v })}
@@ -151,15 +152,15 @@ function BookingForm({ onDone }: { onDone: () => void }) {
         />
       </div>
       <div>
-        <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Date</label>
-        <div className="rounded-xl border border-brand/15 p-3">
+        <p id="reservation-date-label" className="mb-1.5 block text-sm font-semibold text-neutral-700">Date</p>
+        <div role="group" aria-labelledby="reservation-date-label" className="rounded-xl border border-brand/15 p-3">
           <Calendar value={form.date} onChange={(date) => setForm({ ...form, date, time: null })} />
         </div>
       </div>
 
       {form.date && (
         <div>
-          <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Créneau</label>
+          <p className="mb-1.5 block text-sm font-semibold text-neutral-700">Créneau</p>
           {availabilityLoading ? (
             <Spinner label="Vérification des disponibilités…" />
           ) : (

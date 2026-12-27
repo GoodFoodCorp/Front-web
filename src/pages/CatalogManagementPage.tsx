@@ -721,7 +721,7 @@ function ImageField({ value, onChange }: { value: string; onChange: (dataUrl: st
 
   return (
     <div>
-      <label className="mb-1.5 block text-sm font-semibold text-neutral-700">Photo</label>
+      <p className="mb-1.5 block text-sm font-semibold text-neutral-700">Photo</p>
       <div className="flex items-center gap-3">
         <div
           className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-brand/25 bg-neutral-50 bg-cover bg-center text-neutral-300"
