@@ -332,6 +332,7 @@ export function CartPage() {
                     <label
                       key={a.id}
                       htmlFor={`address-${a.id}`}
+                      aria-label={`${a.label}, ${a.full_address}`}
                       className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${choice === a.id ? 'border-brand bg-brand-pale/50' : 'border-brand/10'}`}
                     >
                       <input id={`address-${a.id}`} type="radio" name="address" className="mt-1" checked={choice === a.id} onChange={() => setAddressChoice(a.id)} />
