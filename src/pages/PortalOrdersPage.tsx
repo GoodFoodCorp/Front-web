@@ -12,7 +12,7 @@ import { CANCELLED_BY, reasonLabel, STAFF_REASONS } from '../features/orders/can
 import { DeliveryStatusBadge } from '../features/delivery/components/DeliveryStatusBadge';
 import { useOrderDelivery } from '../features/delivery/hooks/useDelivery';
 import { useAuthStore } from '../store/authStore';
-import { formatDateTime, formatPrice } from '../utils/format';
+import { formatDateTime, formatPrice, orderNumber } from '../utils/format';
 import type { Order, OrderStatus } from '../features/orders/types/order.types';
 
 // Paid orders the kitchen works on; unpaid checkouts never reach it.
@@ -107,7 +107,7 @@ function OrderRow({ order }: { order: Order }) {
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-display font-bold text-brand">#{order.id.slice(0, 8)}</span>
+            <span className="font-display font-bold text-brand">{orderNumber(order.id)}</span>
             <OrderStatusBadge status={order.status} />
             <Badge tone={pickup ? 'yellow' : 'blue'}>
               <span className="inline-flex items-center gap-1">
@@ -166,7 +166,7 @@ function OrderRow({ order }: { order: Order }) {
       {refusing && (
         <CancelOrderDialog
           reasons={STAFF_REASONS}
-          warning={`La commande #${order.id.slice(0, 8)} sera annulée et le client remboursé de ${formatPrice(order.amount_due_cents)}. Le motif lui est communiqué.`}
+          warning={`La commande ${orderNumber(order.id)} sera annulée et le client remboursé de ${formatPrice(order.amount_due_cents)}. Le motif lui est communiqué.`}
           pending={cancel.isPending}
           error={cancel.isError ? (cancel.error as Error).message : null}
           onClose={() => setRefusing(false)}

@@ -128,7 +128,7 @@ describe('CourierPage - courses', () => {
       'POST /api/deliveries/dl1/release': delivery(),
     });
     renderCourier();
-    expect(await screen.findByText('Commande #abcdef12')).toBeTruthy();
+    expect(await screen.findByText('Commande #567890')).toBeTruthy();
     expect(screen.getByTestId('live-map').textContent).toContain('restaurant');
     expect(screen.getByText('Localisation indisponible sur cet appareil')).toBeTruthy();
     const link = screen.getByRole('link', { name: /Google Maps/ });

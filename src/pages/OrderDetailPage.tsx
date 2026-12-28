@@ -10,7 +10,7 @@ import type { OrderStatus } from '../features/orders/types/order.types';
 import { Button } from '../components/Button';
 import { DeliveryStatusBadge } from '../features/delivery/components/DeliveryStatusBadge';
 import { useOrderDelivery, useRateDelivery } from '../features/delivery/hooks/useDelivery';
-import { formatPrice } from '../utils/format';
+import { formatPrice, orderNumber } from '../utils/format';
 import { dishPhoto } from '../utils/images';
 import { useRestaurant } from '../features/restaurants/hooks/useRestaurants';
 import { CancelOrderDialog } from '../features/orders/components/CancelOrderDialog';
@@ -223,7 +223,7 @@ export function OrderDetailPage() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-brand">
-            Commande #{order.id.slice(0, 8)}
+            Commande {orderNumber(order.id)}
           </h1>
           <Link
             to={`/restaurants/${order.restaurant_id}`}

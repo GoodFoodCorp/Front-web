@@ -168,7 +168,7 @@ describe('ChatWidget - connecté', () => {
     expect(await screen.findByText('2× Burger Classic')).toBeTruthy();
     expect(screen.getByText(/environ 35 min/)).toBeTruthy();
     await userEvent.click(await screen.findByRole('button', { name: 'Confirmer et payer' }));
-    expect(await screen.findByText(/Commande passée avec succès ! Numéro de commande #o77aaaaa/)).toBeTruthy();
+    expect(await screen.findByText(/Commande passée avec succès ! Numéro de commande #7AAAAA/)).toBeTruthy();
     expect(f.find('POST', '/api/orders')[0].body).toMatchObject({ restaurant_id: 'r1', fulfillment: 'DELIVERY' });
     expect(useChatStore.getState().messages[0].proposalStatus).toBe('confirmed');
   });

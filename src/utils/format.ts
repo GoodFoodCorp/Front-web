@@ -50,3 +50,8 @@ export function formatPhone(phone: string): string {
   const digits = phone.replace(/[\s.-]/g, '');
   return /^0\d{9}$/.test(digits) ? digits.replace(/(\d{2})(?=\d)/g, '$1 ') : phone;
 }
+
+/** The short number of an order: the end of its id, which is what tells two orders apart. */
+export function orderNumber(id: string): string {
+  return `#${id.slice(-6).toUpperCase()}`;
+}

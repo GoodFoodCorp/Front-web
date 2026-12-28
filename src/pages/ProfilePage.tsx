@@ -46,7 +46,7 @@ import { profileApi } from '../features/profile/api/profileApi';
 import { AddCardForm } from '../features/payments/components/AddCardForm';
 import { AddressAutocomplete } from '../features/restaurants/components/AddressAutocomplete';
 import { EU_COUNTRIES } from '../utils/euCountries';
-import { formatDateTime, formatPrice } from '../utils/format';
+import { formatDateTime, formatPrice, orderNumber } from '../utils/format';
 import { dishPhoto } from '../utils/images';
 
 const ROLE_LABELS: Record<string, { label: string; tone: 'yellow' | 'green' }> = {
@@ -578,7 +578,7 @@ function PaymentsPanel() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="font-display font-bold text-brand">
-                        Commande #{p.orderId.slice(0, 8)}
+                        Commande {orderNumber(p.orderId)}
                       </span>
                       <Badge tone={p.status === 'SUCCEEDED' ? 'green' : p.status === 'FAILED' ? 'red' : 'gray'}>
                         {p.status === 'SUCCEEDED' ? 'Payé' : p.status === 'FAILED' ? 'Échoué' : 'En attente'}
