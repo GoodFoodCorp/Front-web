@@ -200,7 +200,7 @@ describe('MyOrdersPage', () => {
     expect(screen.getByText('Passées')).toBeTruthy();
     expect(screen.getByText('À payer')).toBeTruthy();
     expect(screen.getByText(/et 2 autres/)).toBeTruthy();
-    expect(screen.getByText(/À emporter · .* · #bbbbbbbb/)).toBeTruthy();
+    expect(screen.getByText(/À emporter · .* · #BBBBB2/)).toBeTruthy();
     expect((await screen.findAllByText('GoodFood Lyon')).length).toBe(2);
     expect(screen.getAllByRole('link')[0].getAttribute('href')).toBe('/orders/aaaaaaaa1');
   });

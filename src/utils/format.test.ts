@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCancellationRate, formatPhone, formatPrice, mergeDishes, plural } from './format';
+import { formatCancellationRate, formatPhone, formatPrice, mergeDishes, orderNumber, plural } from './format';
 
 describe('format', () => {
   it('writes amounts and counts the French way', () => {
@@ -26,5 +26,13 @@ describe('formatPhone', () => {
     expect(formatPhone('0140000000')).toBe('01 40 00 00 00');
     expect(formatPhone('01.40.00.00.00')).toBe('01 40 00 00 00');
     expect(formatPhone('+33 1 23 45 67 89')).toBe('+33 1 23 45 67 89');
+  });
+});
+
+describe('orderNumber', () => {
+  it('names an order by the end of its id, which differs from one order to the next', () => {
+    expect(orderNumber('d3300005-0000-4000-8000-000000002f8b')).toBe('#002F8B');
+    expect(orderNumber('d3300005-0000-4000-8000-000000002f8c')).toBe('#002F8C');
+    expect(orderNumber('ab')).toBe('#AB');
   });
 });

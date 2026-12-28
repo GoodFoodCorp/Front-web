@@ -91,7 +91,7 @@ describe('PortalOrdersPage', () => {
   it('liste les commandes en cours et leur prochaine étape', async () => {
     const f = mockFetch(routes({ 'PATCH /api/orders/ord00001/status': order(), 'PATCH /api/orders/ord00002/status': order(), 'PATCH /api/orders/ord00003/status': order() }));
     renderPage(<PortalOrdersPage />);
-    expect(await screen.findByText('#ord00001')).toBeTruthy();
+    expect(await screen.findByText('#D00001')).toBeTruthy();
     expect(screen.getByText(/sans oignon/)).toBeTruthy();
     expect(f.calls[0].search).toContain('restaurantId=r1');
     expect(f.calls[0].search).toContain('status=CONFIRMED,IN_PREPARATION,READY_FOR_PICKUP,IN_DELIVERY');
@@ -108,7 +108,7 @@ describe('PortalOrdersPage', () => {
   it('refuse une commande avec un motif', async () => {
     const f = mockFetch(routes({ 'POST /api/orders/ord00001/cancel': order({ status: 'CANCELLED' }) }));
     renderPage(<PortalOrdersPage />);
-    await screen.findByText('#ord00001');
+    await screen.findByText('#D00001');
     await userEvent.click(screen.getAllByRole('button', { name: 'Annuler' })[0]);
     await userEvent.click(await screen.findByLabelText('Produit en rupture'));
     const confirm = screen.getAllByRole('button', { name: 'Annuler la commande' });

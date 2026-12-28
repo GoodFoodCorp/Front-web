@@ -7,7 +7,7 @@ import { selectIsLoggedIn, useAuthStore } from '../../../store/authStore';
 import { useChatStore } from '../../../store/chatStore';
 import { usePaymentMethods } from '../../payments/hooks/usePayments';
 import { useCheckout } from '../../orders/hooks/useOrders';
-import { formatPrice } from '../../../utils/format';
+import { formatPrice, orderNumber } from '../../../utils/format';
 import { stripeEnabled } from '../../../services/stripe';
 import { menuApi } from '../../catalog/api/menuApi';
 import { useCartStore } from '../../../store/cartStore';
@@ -242,7 +242,7 @@ function OrderProposalCard({ message }: { message: ChatMessage }) {
           setProposalStatus(message.id, 'confirmed');
           addMessage({
             role: 'assistant',
-            content: `Commande passée avec succès ! Numéro de commande #${order.id.slice(0, 8)}.`,
+            content: `Commande passée avec succès ! Numéro de commande ${orderNumber(order.id)}.`,
             ui: true,
           });
         },

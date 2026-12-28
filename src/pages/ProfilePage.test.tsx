@@ -164,7 +164,7 @@ describe('ProfilePage - paiements', () => {
   it('liste les cartes et l\'historique, supprime une carte', async () => {
     const f = await open('Paiements', { 'DELETE /api/payments/methods/pm1': null });
     expect(await screen.findByText(/4242/)).toBeTruthy();
-    expect(screen.getByText(/Commande #abcdef12/)).toBeTruthy();
+    expect(screen.getByText(/Commande #123456/)).toBeTruthy();
     await userEvent.click(screen.getByLabelText('Supprimer la carte'));
     await waitFor(() => expect(f.find('DELETE', '/api/payments/methods/pm1')).toHaveLength(1));
   });

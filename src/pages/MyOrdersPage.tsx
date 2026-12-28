@@ -8,7 +8,7 @@ import { OrderStatusBadge } from '../features/orders/components/OrderStatusBadge
 import { useMyOrders } from '../features/orders/hooks/useOrders';
 import type { Order, OrderStatus } from '../features/orders/types/order.types';
 import { useRestaurants } from '../features/restaurants/hooks/useRestaurants';
-import { formatPrice, formatDateTime } from '../utils/format';
+import { formatPrice, formatDateTime, orderNumber } from '../utils/format';
 import { dishPhoto } from '../utils/images';
 
 const FINISHED: OrderStatus[] = ['DELIVERED', 'CANCELLED'];
@@ -105,8 +105,7 @@ function OrderRow({ order, restaurant }: { order: Order; restaurant: string }) {
           <p className="mt-1 truncate text-sm text-neutral-700">{itemsSummary(order)}</p>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-400">
             {order.fulfillment === 'PICKUP' ? <ShoppingBag size={12} aria-hidden /> : <Truck size={12} aria-hidden />}
-            {order.fulfillment === 'PICKUP' ? 'À emporter' : 'Livraison'} · {formatDateTime(order.placed_at)} · #
-            {order.id.slice(0, 8)}
+            {order.fulfillment === 'PICKUP' ? 'À emporter' : 'Livraison'} · {formatDateTime(order.placed_at)} · {orderNumber(order.id)}
           </p>
         </div>
         <span className="shrink-0 font-display text-base font-extrabold text-brand sm:text-lg">{formatPrice(order.amount_due_cents)}</span>

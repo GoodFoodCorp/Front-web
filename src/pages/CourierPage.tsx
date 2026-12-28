@@ -42,7 +42,7 @@ import { NotificationBell } from '../features/notifications/NotificationBell';
 import { LiveMap } from '../features/tracking/LiveMap';
 import { formatEta, navigationLinks, useDeliveryRoute, type LivePosition } from '../features/tracking/useLiveDelivery';
 import { useShareLocation, type SharingState } from '../features/tracking/useShareLocation';
-import { formatDateTime, formatPrice } from '../utils/format';
+import { formatDateTime, formatPrice, orderNumber } from '../utils/format';
 import logo from '../assets/logo.svg';
 
 type Tab = 'runs' | 'earnings' | 'profile';
@@ -217,7 +217,7 @@ function Offer({ delivery }: { delivery: AvailableDelivery }) {
         <div>
           <p className="font-display font-bold text-brand">{delivery.pickup.address}</p>
           <p className="text-sm text-neutral-500">
-            {delivery.distanceKm.toString().replace('.', ',')} km jusqu'au client · commande #{delivery.orderId.slice(0, 8)}
+            {delivery.distanceKm.toString().replace('.', ',')} km jusqu'au client · commande {orderNumber(delivery.orderId)}
           </p>
         </div>
         <div className="text-right">
@@ -257,7 +257,7 @@ function ActiveDelivery({
   return (
     <Card className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-display font-bold text-brand">Commande #{delivery.orderId.slice(0, 8)}</p>
+        <p className="font-display font-bold text-brand">Commande {orderNumber(delivery.orderId)}</p>
         <DeliveryStatusBadge status={delivery.status} />
       </div>
 

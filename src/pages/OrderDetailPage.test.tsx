@@ -62,7 +62,7 @@ describe('OrderDetailPage', () => {
       'GET /api/orders/o1': order({ status: 'CONFIRMED', confirmed_at: '2025-03-01T12:05:00Z', discount_cents: 200, promo_code: 'BIENVENUE', tip_cents: 100 }),
     }));
     renderDetail({ justPaid: true, cardSaved: true });
-    expect(await screen.findByText('Commande #o1')).toBeTruthy();
+    expect(await screen.findByText('Commande #O1')).toBeTruthy();
     expect(screen.getByText('Paiement confirmé !')).toBeTruthy();
     expect(screen.getByText(/Votre carte est enregistrée/)).toBeTruthy();
     expect(await screen.findByText(/GoodFood Lyon/)).toBeTruthy();
