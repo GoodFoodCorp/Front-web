@@ -16,7 +16,7 @@ import { AllergenList } from '../features/catalog/components/AllergenList';
 import { formatPhone, formatPrice } from '../utils/format';
 import { useCartStore } from '../store/cartStore';
 import { fold } from '../features/restaurants/finder';
-import { dishPhoto } from '../utils/images';
+import { dishPhoto, planPhoto } from '../utils/images';
 
 const ALL = 'Tous';
 const FORMULES = 'Formules';
@@ -38,7 +38,7 @@ function planAsItem(plan: MenuPlan, dishes: MenuItem[]): MenuItem {
     allergens: [...new Set(plan.dishIds.flatMap((id) => dishes.find((d) => d.id === id)?.allergens ?? []))],
     isGlobal: plan.isGlobal,
     hiddenForViewer: plan.hiddenForViewer,
-    imageUrl: plan.imageUrl,
+    imageUrl: planPhoto(plan, plan.dishIds.map((id) => dishes.find((d) => d.id === id)).find(Boolean)),
   };
 }
 

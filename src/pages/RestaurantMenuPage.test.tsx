@@ -44,6 +44,18 @@ describe('RestaurantMenuPage', () => {
     expect(screen.getAllByText(/^10.*22/).length).toBeGreaterThan(0);
   });
 
+  it.each([
+    ['la photo par défaut du plat', ''],
+    ['la photo ajoutée sur le plat', 'data:image/png;base64,AAAA'],
+  ])('illustre une formule avec %s qui l\'ouvre', async (_label, image) => {
+    mockFetch(routes({ 'GET /api/menu': [dishDto({ image_data_url: image })] }));
+    renderMenu();
+    await screen.findByText('Menu Duo');
+    const formule = screen.getByRole('img', { name: 'Menu Duo' });
+    const plat = screen.getByRole('img', { name: 'Burger Classic' });
+    expect(formule.style.backgroundImage).toBe(plat.style.backgroundImage);
+  });
+
   it('filtre par catégorie', async () => {
     mockFetch(routes());
     renderMenu();

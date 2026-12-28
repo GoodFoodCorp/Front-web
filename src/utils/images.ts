@@ -41,6 +41,16 @@ export function dishPhoto(name: string, category?: string): string {
   return DISH_PHOTOS[name] ?? (category && CATEGORY_PHOTOS[category]) ?? FALLBACK;
 }
 
+/** A formule without its own photo borrows the one of the first dish it contains. */
+export function planPhoto(
+  plan: { name: string; imageUrl?: string },
+  firstDish?: { name: string; category: string; imageUrl?: string },
+): string {
+  if (plan.imageUrl) return plan.imageUrl;
+  if (!firstDish) return dishPhoto(plan.name);
+  return firstDish.imageUrl || dishPhoto(firstDish.name, firstDish.category);
+}
+
 export function categoryPhoto(category: string): string {
   return CATEGORY_PHOTOS[category] ?? FALLBACK;
 }
