@@ -39,7 +39,7 @@ import { useStocks } from '../features/stock/hooks/useStock';
 import type { StockItem } from '../features/stock/types/stock.types';
 import { useAuthStore } from '../store/authStore';
 import { formatPrice } from '../utils/format';
-import { dishPhoto } from '../utils/images';
+import { dishPhoto, planPhoto } from '../utils/images';
 import { fileToCompressedDataUrl } from '../utils/imageUpload';
 
 const ALL = 'Toutes les catégories';
@@ -319,7 +319,7 @@ function DishCard({
           <button
             onClick={() => toggle.mutate(item.id)}
             disabled={toggle.isPending}
-            className={`grid h-10 shrink-0 place-items-center rounded-xl border border-brand/15 text-brand transition hover:bg-brand-pale ${
+            className={`flex h-10 shrink-0 items-center justify-center rounded-xl border border-brand/15 text-brand transition hover:bg-brand-pale ${
               canEdit ? 'w-10' : 'flex-1 gap-2 px-3 text-sm font-semibold'
             }`}
             aria-label={visible ? 'Masquer' : 'Afficher'}
@@ -874,7 +874,7 @@ function PlanCard({
   const canEdit = isAdmin || !plan.isGlobal;
   const visible = plan.available && !plan.hiddenForViewer;
   const firstDish = plan.dishIds.map((id) => dishById.get(id)).find(Boolean);
-  const photo = plan.imageUrl || (firstDish ? dishPhoto(firstDish.name, firstDish.category) : dishPhoto(plan.name));
+  const photo = planPhoto(plan, firstDish);
 
   return (
     <article className="overflow-hidden rounded-2xl border border-brand/10 bg-white">
@@ -916,7 +916,7 @@ function PlanCard({
           <button
             onClick={() => toggle.mutate(plan.id)}
             disabled={toggle.isPending}
-            className={`grid h-10 shrink-0 place-items-center rounded-xl border border-brand/15 text-brand transition hover:bg-brand-pale ${
+            className={`flex h-10 shrink-0 items-center justify-center rounded-xl border border-brand/15 text-brand transition hover:bg-brand-pale ${
               canEdit ? 'w-10' : 'flex-1 gap-2 px-3 text-sm font-semibold'
             }`}
             aria-label={visible ? 'Masquer' : 'Afficher'}
