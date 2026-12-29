@@ -6,6 +6,7 @@ const ROWS: [string, string, string][] = [
   ['Compte (email, mot de passe chiffré, profil, adresses)', 'Exécution du contrat', 'Jusqu’à la suppression de votre compte'],
   ['Commandes et factures', 'Exécution du contrat ; obligation légale', 'Factures : 10 ans (Code de commerce, art. L123-22)'],
   ['Paiement', 'Exécution du contrat', 'Traité par Stripe ; nous ne gardons que la marque et les 4 derniers chiffres des cartes enregistrées'],
+  ['Réservations (nom, téléphone, nombre de personnes, date, remarques)', 'Exécution du contrat', 'Jusqu’à votre demande d’effacement ; elles ne sont pas effacées avec le compte'],
   ['Position du livreur pendant une course', 'Exécution du contrat', '24 heures, puis supprimée automatiquement'],
   ['Notifications', 'Exécution du contrat', '30 jours (1 jour pour les offres de course)'],
   ['Avis', 'Intérêt légitime (information des clients)', 'Tant que le restaurant est en ligne, sans votre nom'],
@@ -56,17 +57,21 @@ export function PrivacyPolicyPage() {
             <>
               <p>Vos données ne sont jamais vendues. Seuls y accèdent, pour ce qui les concerne :</p>
               <ul>
-                <li>le restaurant qui prépare votre commande (contenu, adresse de livraison) ;</li>
+                <li>le restaurant qui prépare votre commande (contenu, adresse de livraison) ou reçoit votre réservation ;</li>
                 <li>le livreur de la course (adresse de livraison, pendant la livraison seulement) ;</li>
                 <li>le siège {LEGAL.company}, pour le support et la comptabilité.</li>
               </ul>
               <p>Nos sous-traitants, liés par contrat :</p>
               <ul>
                 <li>Stripe (paiement par carte) ;</li>
-                <li>Microsoft Azure OpenAI (assistant de commande, uniquement le texte de vos messages) ;</li>
+                <li>Google, si vous choisissez de vous connecter avec votre compte Google ;</li>
                 <li>OpenStreetMap et ses partenaires (fonds de carte, calcul d’itinéraire, recherche d’adresse) ;</li>
                 <li>notre prestataire d’envoi d’emails et notre hébergeur.</li>
               </ul>
+              <p>
+                L’assistant de commande utilise un modèle d’IA hébergé sur nos propres serveurs (Ollama) : vos messages
+                ne sont transmis à aucun fournisseur d’IA externe.
+              </p>
             </>
           ),
         },
@@ -74,7 +79,7 @@ export function PrivacyPolicyPage() {
           title: '3. Transferts hors de l’Union européenne',
           body: (
             <p>
-              Certains sous-traitants (Stripe, Microsoft) peuvent traiter des données hors de l’Union européenne. Ces
+              Certains sous-traitants (Stripe, Google) peuvent traiter des données hors de l’Union européenne. Ces
               transferts sont encadrés par les clauses contractuelles types de la Commission européenne ou le cadre de
               protection des données UE–États-Unis.
             </p>
@@ -86,8 +91,8 @@ export function PrivacyPolicyPage() {
           body: (
             <p>
               Nous n’utilisons que des cookies strictement nécessaires, exemptés de consentement : la session de
-              connexion (cookies sécurisés, inaccessibles aux scripts) et la protection de la connexion par Google ou
-              Microsoft. Votre panier et vos préférences d’affichage restent dans votre navigateur. Aucun cookie
+              connexion (cookies sécurisés, inaccessibles aux scripts) et la protection de la connexion par
+              Google. Votre panier et vos préférences d’affichage restent dans votre navigateur. Aucun cookie
               publicitaire, de mesure d’audience ou de réseau social.
             </p>
           ),
