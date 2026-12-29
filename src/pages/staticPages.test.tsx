@@ -30,6 +30,15 @@ describe('pages statiques', () => {
     expect(screen.getAllByRole('link').length).toBeGreaterThan(0);
   });
 
+  it('la politique de confidentialité nomme l’IA réellement utilisée et couvre les réservations', () => {
+    renderPage(<PrivacyPolicyPage />);
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('Ollama');
+    expect(text).not.toMatch(/Azure|OpenAI|Microsoft/);
+    expect(text).toContain('Réservations (nom, téléphone');
+    expect(text).toContain('ne sont pas effacées avec le compte');
+  });
+
   it('les pages légales ont un sommaire qui pointe vers leurs sections', () => {
     renderPage(<LegalNoticePage />);
     const nav = screen.getByRole('navigation', { name: 'Sommaire' });
