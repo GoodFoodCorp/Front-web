@@ -6,7 +6,7 @@ const ROWS: [string, string, string][] = [
   ['Compte (email, mot de passe chiffré, profil, adresses)', 'Exécution du contrat', 'Jusqu’à la suppression de votre compte'],
   ['Commandes et factures', 'Exécution du contrat ; obligation légale', 'Factures : 10 ans (Code de commerce, art. L123-22)'],
   ['Paiement', 'Exécution du contrat', 'Traité par Stripe ; nous ne gardons que la marque et les 4 derniers chiffres des cartes enregistrées'],
-  ['Réservations (nom, téléphone, nombre de personnes, date, remarques)', 'Exécution du contrat', 'Jusqu’à votre demande d’effacement ; elles ne sont pas effacées avec le compte'],
+  ['Réservations (nom, téléphone, nombre de personnes, date, remarques)', 'Exécution du contrat', 'Jusqu’à votre demande d’effacement ; elles sont anonymisées à la suppression du compte'],
   ['Position du livreur pendant une course', 'Exécution du contrat', '24 heures, puis supprimée automatiquement'],
   ['Notifications', 'Exécution du contrat', '30 jours (1 jour pour les offres de course)'],
   ['Avis', 'Intérêt légitime (information des clients)', 'Tant que le restaurant est en ligne, sans votre nom'],

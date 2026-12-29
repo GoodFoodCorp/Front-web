@@ -36,7 +36,7 @@ describe('pages statiques', () => {
     expect(text).toContain('Ollama');
     expect(text).not.toMatch(/Azure|OpenAI|Microsoft/);
     expect(text).toContain('Réservations (nom, téléphone');
-    expect(text).toContain('ne sont pas effacées avec le compte');
+    expect(text).toContain('anonymisées à la suppression du compte');
   });
 
   it('les pages légales ont un sommaire qui pointe vers leurs sections', () => {
